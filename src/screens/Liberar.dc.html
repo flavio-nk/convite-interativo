@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Liberar meu convite</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0;background:#F4F3F8}
+.lb-card{background:#FFFFFF;border:1px solid #E3E1EA;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.lb-btn:focus-visible,.lb-a:focus-visible{outline:2px solid #5B3FD6;outline-offset:2px}
+.lb-in{width:100%;box-sizing:border-box;min-height:48px;padding:0 12px;border:1px solid #D6D3E0;border-radius:11px;background:#FFFFFF;color:#17151F;font:inherit;font-size:15px}
+.lb-in:focus{outline:2px solid #5B3FD6;outline-offset:1px;border-color:#5B3FD6}
+@keyframes lbspin{to{transform:rotate(360deg)}}
+.lb-spin{animation:lbspin 1s linear infinite}
+@media (prefers-reduced-motion:reduce){.lb-spin{animation:none}}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #F4F3F8; color: #17151F; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.5">
+  <dc-import name="Topo" active="convites" on-logout="{{logout}}" hint-size="100%,64px"></dc-import>
+  <main style="max-width: 620px; margin: 0 auto; padding: 16px 16px 56px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+    <a class="lb-a" href="{{backHref}}" style="align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; gap: 4px; color: #3D3A4A; font-weight: 600; font-size: 14px; text-decoration: none">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+      Voltar ao editor
+    </a>
+
+    <sc-if value="{{loading}}" hint-placeholder-val="{{ true }}">
+      <p role="status" style="margin: 0; color: #5E5A6B">Carregando…</p>
+    </sc-if>
+    <sc-if value="{{hasLoadError}}" hint-placeholder-val="{{ false }}">
+      <p role="alert" style="margin: 0; padding: 12px 14px; border-radius: 12px; background: #FDECEA; color: #8C1D13">{{loadError}}</p>
+    </sc-if>
+
+    <sc-if value="{{ready}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; gap: 14px; align-items: center">
+        <span aria-hidden="true" style="flex: none; width: 56px; height: 76px; border-radius: 10px; background: {{cover.bg}}; color: {{cover.fg}}; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 700; font-size: 11px; line-height: 1.2; padding: 4px; box-sizing: border-box; overflow: hidden">{{cover.title}}</span>
+        <div style="min-width: 0">
+          <h1 style="margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em">{{heading}}</h1>
+          <span style="color: #5E5A6B; font-size: 14px">{{subtitle}}</span>
+        </div>
+      </div>
+
+      <sc-if value="{{isTeam}}" hint-placeholder-val="{{ false }}">
+        <div class="lb-card"><p style="margin: 0">Este convite é da equipe e não precisa de liberação. Publique pelo editor.</p></div>
+      </sc-if>
+
+      <sc-if value="{{isSuspended}}" hint-placeholder-val="{{ false }}">
+        <div class="lb-card" role="status" style="background: #FDECEA; border-color: #F3C7C1"><p style="margin: 0; color: #8C1D13">A liberação deste convite foi suspensa (pagamento estornado ou contestado). Fale com o suporte.</p></div>
+      </sc-if>
+
+      <sc-if value="{{isReleased}}" hint-placeholder-val="{{ false }}">
+        <section data-testid="liberado" class="lb-card" style="align-items: center; text-align: center; padding: 28px 20px">
+          <span aria-hidden="true" style="width: 72px; height: 72px; border-radius: 50%; background: #E6F4EC; display: flex; align-items: center; justify-content: center">
+            <span style="width: 52px; height: 52px; border-radius: 50%; background: #1F7A4D; display: flex; align-items: center; justify-content: center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span>
+          </span>
+          <h2 style="margin: 0; font-size: 26px; font-weight: 800">Convite liberado!</h2>
+          <p style="margin: 0; color: #5E5A6B">{{releasedText}}</p>
+        </section>
+        <section aria-labelledby="lb-link" class="lb-card">
+          <h2 id="lb-link" style="margin: 0; font-size: 17px; font-weight: 800">Escolha o link do convite</h2>
+          <p style="margin: 0; font-size: 14px; color: #5E5A6B">É o endereço que os convidados vão abrir. Dá para mudar depois.</p>
+          <label for="lb-slug" style="font-size: 13px; font-weight: 700; color: #3D3A4A">{{linkPrefix}}</label>
+          <div style="display: flex; gap: 8px">
+            <input class="lb-in" id="lb-slug" value="{{slug}}" onInput="{{onSlug}}" style="flex: 1; min-width: 0">
+            <button class="lb-btn" data-testid="lb-slug-salvar" onClick="{{saveSlug}}" disabled="{{slugBusy}}" style="flex: none; min-height: 48px; padding: 0 16px; border-radius: 11px; border: 1px solid #D6D3E0; background: #FFFFFF; color: #17151F; font: inherit; font-weight: 700; cursor: pointer">Salvar</button>
+          </div>
+          <sc-if value="{{hasSlugNote}}" hint-placeholder-val="{{ false }}"><p role="status" style="margin: 0; font-size: 13px; color: {{slugNoteColor}}; font-weight: 600">{{slugNote}}</p></sc-if>
+        </section>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <a class="lb-btn" href="{{shareHref}}" data-testid="lb-compartilhar" style="min-height: 54px; border-radius: 12px; background: #5B3FD6; color: #FFFFFF; font-weight: 700; font-size: 16px; display: flex; align-items: center; justify-content: center; text-decoration: none">Compartilhar o convite</a>
+          <a class="lb-a" href="{{guestsHref}}" style="min-height: 44px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; text-decoration: none">Montar a lista de convidados</a>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isPending}}" hint-placeholder-val="{{ false }}">
+        <section aria-labelledby="lb-rev" class="lb-card">
+          <h2 id="lb-rev" style="margin: 0; font-size: 16px; font-weight: 800">Revisão</h2>
+          <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 14px">
+            <sc-for list="{{review}}" as="r" hint-placeholder-count="5">
+              <li style="display: flex; align-items: center; justify-content: space-between; gap: 10px">
+                <span style="display: flex; gap: 8px; align-items: flex-start">
+                  <span aria-hidden="true" style="flex: none; width: 20px; height: 20px; border-radius: 50%; background: {{r.dotBg}}; color: {{r.dotFg}}; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; margin-top: 1px">{{r.icon}}</span>
+                  <span><span style="display: block; font-weight: 600">{{r.label}}</span><span style="font-size: 13px; color: #5E5A6B">{{r.detail}}</span></span>
+                </span>
+                <sc-if value="{{r.hasFix}}" hint-placeholder-val="{{ false }}">
+                  <a class="lb-a" href="{{r.fixHref}}" data-testid="{{r.testid}}" style="flex: none; min-height: 36px; padding: 0 12px; border-radius: 9px; border: 1px solid #D6D3E0; display: inline-flex; align-items: center; font-weight: 700; font-size: 13px; color: #17151F; text-decoration: none">{{r.fixLabel}}</a>
+                </sc-if>
+              </li>
+            </sc-for>
+          </ul>
+          <span style="font-size: 13px; color: #5E5A6B">Depois de liberar, você continua editando até o dia do evento.</span>
+        </section>
+
+        <section aria-labelledby="lb-inc" class="lb-card">
+          <h2 id="lb-inc" style="margin: 0; font-size: 16px; font-weight: 800">O que você recebe</h2>
+          <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 14px">
+            <sc-for list="{{included}}" as="i" hint-placeholder-count="4">
+              <li style="display: flex; gap: 10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5B3FD6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px"><path d="M20 6 9 17l-5-5"></path></svg>{{i}}</li>
+            </sc-for>
+          </ul>
+        </section>
+
+        <section aria-labelledby="lb-pag" class="lb-card">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px">
+            <h2 id="lb-pag" style="margin: 0; font-size: 16px; font-weight: 800">Pagamento</h2>
+            <sc-if value="{{hasPrice}}" hint-placeholder-val="{{ true }}">
+              <span style="display: flex; flex-direction: column; align-items: flex-end"><b data-testid="lb-preco" style="font-size: 22px; font-weight: 800">{{price}}</b><span style="font-size: 12px; color: #5E5A6B">pagamento único</span></span>
+            </sc-if>
+          </div>
+
+          <sc-if value="{{showPix}}" hint-placeholder-val="{{ false }}">
+            <div data-testid="pix" style="display: flex; flex-direction: column; align-items: center; gap: 12px; padding-top: 4px">
+              <p style="margin: 0; color: #3D3A4A; font-size: 14px; text-align: center">Abra o app do seu banco e escaneie o código, ou use o Pix copia e cola.</p>
+              <svg role="img" aria-label="QR code do Pix" width="200" height="200" viewBox="{{qrBox}}" style="background: #FFFFFF; border: 1px solid #E3E1EA; border-radius: 10px" shape-rendering="crispEdges"><path d="{{qrPath}}" fill="#17151F"></path></svg>
+              <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #FFF1D6; color: #6B3A00; font-size: 13px; font-weight: 700">Expira às {{expiresAt}}</span>
+              <div style="width: 100%">
+                <label for="lb-pix" style="display: block; font-weight: 700; font-size: 14px; margin-bottom: 4px">Pix copia e cola</label>
+                <div style="display: flex; gap: 8px">
+                  <input class="lb-in" id="lb-pix" readonly value="{{copiaCola}}" style="flex: 1; min-width: 0; font-size: 13px; color: #3D3A4A">
+                  <button class="lb-btn" data-testid="lb-copiar" onClick="{{copyPix}}" style="flex: none; min-height: 48px; padding: 0 16px; border-radius: 11px; border: 0; background: #17151F; color: #FFFFFF; font: inherit; font-weight: 700; cursor: pointer">{{copyLabel}}</button>
+                </div>
+              </div>
+              <div role="status" style="width: 100%; box-sizing: border-box; display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 12px; background: #EFECFB">
+                <span aria-hidden="true" class="lb-spin" style="flex: none; width: 20px; height: 20px; border-radius: 50%; border: 3px solid #C9C4DB; border-top-color: #5B3FD6; box-sizing: border-box"></span>
+                <span style="font-size: 14px"><b style="display: block">Aguardando o pagamento</b><span style="color: #3D3A4A">A tela muda sozinha quando o banco confirmar.</span></span>
+              </div>
+              <button class="lb-btn" data-testid="lb-ja-paguei" onClick="{{checkNow}}" disabled="{{busy}}" style="width: 100%; min-height: 48px; border-radius: 12px; border: 1px solid #D6D3E0; background: #FFFFFF; color: #17151F; font: inherit; font-weight: 700; cursor: pointer">Já paguei</button>
+              <sc-if value="{{simulated}}" hint-placeholder-val="{{ false }}">
+                <button class="lb-btn" data-testid="lb-simular" onClick="{{simulate}}" disabled="{{busy}}" style="width: 100%; min-height: 44px; border-radius: 12px; border: 1.5px dashed #8A4B00; background: #FFF8EC; color: #6B3A00; font: inherit; font-weight: 700; font-size: 14px; cursor: pointer">Simular pagamento aprovado (só no ambiente de teste)</button>
+              </sc-if>
+              <span style="font-size: 12px; color: #5E5A6B; text-align: center">Pode fechar esta tela: o convite fica salvo e é liberado assim que o pagamento for confirmado.</span>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{showMethods}}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; flex-direction: column; gap: 8px">
+              <div style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 14px; border-radius: 12px; border: 2px solid #5B3FD6; background: #EFECFB">
+                <span aria-hidden="true" style="width: 20px; height: 20px; border-radius: 50%; border: 6px solid #5B3FD6; box-sizing: border-box; background: #FFFFFF"></span>
+                <span style="flex: 1"><b style="display: block; font-size: 15px">Pix</b><span style="font-size: 13px; color: #3D3A4A">Aprovação em segundos</span></span>
+              </div>
+              <div aria-disabled="true" style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 14px; border-radius: 12px; border: 1px solid #E3E1EA; background: #FAF9FC; color: #5E5A6B">
+                <span aria-hidden="true" style="width: 20px; height: 20px; border-radius: 50%; border: 2px solid #C9C4DB; box-sizing: border-box"></span>
+                <span style="flex: 1"><b style="display: block; font-size: 15px">Cartão de crédito</b><span style="font-size: 13px">Em breve</span></span>
+              </div>
+            </div>
+            <sc-if value="{{hasBlock}}" hint-placeholder-val="{{ false }}">
+              <p role="note" data-testid="lb-aviso" style="margin: 0; padding: 10px 12px; border-radius: 10px; background: #FFF1D6; color: #6B3A00; font-size: 14px">{{block}}</p>
+            </sc-if>
+            <sc-if value="{{hasError}}" hint-placeholder-val="{{ false }}">
+              <p role="alert" data-testid="lb-erro" style="margin: 0; padding: 10px 12px; border-radius: 10px; background: #FDECEA; color: #8C1D13; font-size: 14px">{{error}}</p>
+            </sc-if>
+            <button class="lb-btn" data-testid="lb-pagar" onClick="{{pay}}" disabled="{{payDisabled}}" style="min-height: 54px; border-radius: 12px; border: 0; background: {{payBg}}; color: #FFFFFF; font: inherit; font-weight: 700; font-size: 16px; cursor: {{payCursor}}">{{payLabel}}</button>
+            <span style="font-size: 12px; color: #5E5A6B; text-align: center">Reembolso integral em até 7 dias. Ao pagar, você aceita os <a class="lb-a" href="#/Termos" target="_blank" rel="noopener">Termos de uso</a>.</span>
+          </sc-if>
+        </section>
+      </sc-if>
+    </sc-if>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"route":{"editor":null},"onLogout":{"editor":null},"onLogin":{"editor":null},"$preview":{"width":620,"height":1200}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.id = (props.route && props.route.params && props.route.params.id) || '';
+    this.state = { inv: null, st: null, loadError: '', error: '', busy: false, slug: '', slugNote: '', slugOk: true, copied: false };
+  }
+  componentDidMount() {
+    if (!this.id) { this.setState({ loadError: 'Convite não informado.' }); return; }
+    Promise.all([api.getInvite(this.id), api.saleStatus(this.id)])
+      .then(([inv, st]) => {
+        this.setState({ inv, st, slug: inv.slug || api.slugify(inv.coverTitle || inv.title || '') });
+        this.schedule();
+      })
+      .catch((e) => this.setState({ loadError: e.status === 404 ? 'Convite não encontrado.' : e.message }));
+  }
+  componentWillUnmount() { clearTimeout(this.timer); }
+  // enquanto o Pix está pendente, confere a situação a cada 4 segundos
+  schedule() {
+    clearTimeout(this.timer);
+    const st = this.state.st;
+    if (!st || !st.charge || st.charge.status !== 'pendente' || (st.access && st.access.liberado)) return;
+    this.timer = setTimeout(() => {
+      api.saleStatus(this.id).then((next) => { this.apply(next); this.schedule(); }).catch(() => this.schedule());
+    }, 4000);
+  }
+  apply(next) {
+    const was = this.state.st && this.state.st.access && this.state.st.access.liberado;
+    this.setState({ st: next, busy: false });
+    if (!was && next.access && next.access.liberado) api.getInvite(this.id).then((inv) => this.setState({ inv, slug: inv.slug || this.state.slug })).catch(() => {});
+  }
+  renderVals() {
+    const S = this.state;
+    const inv = S.inv, st = S.st;
+    const loaded = !!(inv && st);
+    const acc = (st && st.access) || {};
+    const ch = st && st.charge;
+    const pending = !!(ch && ch.status === 'pendente');
+    const u = api.user() || {};
+    const theme = (inv && inv.theme) || {};
+    // revisão: itens do "Pronto para publicar" (menos o próprio publicar) + e-mail confirmado
+    const steps = ((st && st.ready && st.ready.steps) || []).filter((x) => x.key !== 'publicado');
+    const review = steps.map((x) => ({
+      label: x.label, detail: x.ok ? 'Tudo certo' : 'Falta preencher', icon: x.ok ? '✓' : '!',
+      dotBg: x.ok ? '#E6F4EC' : '#FFF1D6', dotFg: x.ok ? '#1F7A4D' : '#8A4B00',
+      hasFix: !x.ok, fixHref: '#/Editor/' + this.id, fixLabel: 'Corrigir', testid: 'lb-corrigir-' + x.key
+    }));
+    const emailOk = !!(st && st.emailVerified);
+    review.push({
+      label: 'E-mail confirmado', detail: emailOk ? (st.email || '') : 'Precisamos confirmar ' + ((st && st.email) || 'o seu e-mail'), icon: emailOk ? '✓' : '!',
+      dotBg: emailOk ? '#E6F4EC' : '#FFF1D6', dotFg: emailOk ? '#1F7A4D' : '#8A4B00',
+      hasFix: !emailOk, fixHref: '#/Confirmar?next=' + encodeURIComponent('Liberar/' + this.id), fixLabel: 'Confirmar agora', testid: 'lb-confirmar-email'
+    });
+    const missingDate = !!(inv && !inv.eventDate);
+    let block = '';
+    if (st && !st.owner) block = 'Só o dono do convite faz o pagamento. A equipe pode liberar sem cobrança pelo painel Vendas.';
+    else if (st && !st.open) block = 'A venda pelo site ainda não começou.';
+    else if (st && !st.price) block = 'O preço do convite ainda não foi definido.';
+    else if (st && !(st.provider && st.provider.ready)) block = 'O pagamento online ainda não está disponível. Em breve você poderá liberar o convite por aqui.';
+    else if (!emailOk) block = 'Confirme o seu e-mail para pagar. É por ele que chegam o recibo e o acesso à conta.';
+    else if (missingDate) block = 'Informe a data do evento no editor para liberar o convite.';
+    const canPay = loaded && !block && !S.busy;
+    const qr = pending && ch.pix ? api.qr(ch.pix.copiaCola) : { size: 1, path: '' };
+    const exp = pending ? new Date(ch.expiresAt) : null;
+    const pad = (n) => String(n).padStart(2, '0');
+    const link = inv ? api.guestLink(inv.id, null, null, inv.slug) : '';
+    return {
+      logout: () => { if (this.props.onLogout) this.props.onLogout(); },
+      backHref: '#/Editor/' + this.id,
+      loading: !loaded && !S.loadError, hasLoadError: !!S.loadError, loadError: S.loadError,
+      ready: loaded,
+      heading: acc.liberado ? 'Convite liberado' : 'Liberar meu convite',
+      subtitle: inv ? (inv.title || '') + (inv.eventDate ? ' · ' + api.fmt.day(inv.eventDate) : '') : '',
+      cover: { bg: theme.bg || '#2F3B2A', fg: theme.fg || '#F3EEDF', title: inv ? inv.coverTitle || inv.title || '' : '' },
+      isTeam: loaded && !acc.needs,
+      isSuspended: loaded && acc.needs && acc.suspenso && !acc.liberado,
+      isReleased: loaded && acc.needs && acc.liberado,
+      isPending: loaded && acc.needs && !acc.liberado && !acc.suspenso,
+      releasedText: acc.liberadoEm ? 'Liberado em ' + api.fmt.card(acc.liberadoEm) + (u.email ? '. O recibo vai para ' + u.email + '.' : '.') : 'O seu convite já pode ser enviado.',
+      linkPrefix: (window.location.host || '') + '/c/',
+      slug: S.slug,
+      onSlug: (e) => this.setState({ slug: e.target.value, slugNote: '' }),
+      slugBusy: !!S.slugBusy,
+      hasSlugNote: !!S.slugNote, slugNote: S.slugNote, slugNoteColor: S.slugOk ? '#1F7A4D' : '#B42318',
+      saveSlug: () => {
+        const slug = api.slugify(this.state.slug);
+        this.setState({ slugBusy: true, slugNote: '' });
+        api.setSlug(this.id, slug).then((r) => this.setState({ slugBusy: false, slug: r.slug, slugOk: true, slugNote: 'Link salvo: ' + (window.location.host || '') + '/c/' + r.slug, inv: Object.assign({}, this.state.inv, { slug: r.slug }) }))
+          .catch((e) => this.setState({ slugBusy: false, slugOk: false, slugNote: e.message }));
+      },
+      shareHref: '#/Respostas/' + this.id + '?aba=compartilhar',
+      guestsHref: '#/Respostas/' + this.id,
+      review,
+      included: ['Link do convite e QR code', 'Convite com o nome de cada convidado', 'Confirmações de presença, resumo e lembretes', 'No ar até 90 dias depois do evento'],
+      hasPrice: !!(st && st.priceLabel), price: (st && st.priceLabel) || '',
+      showPix: pending && !!ch.pix, showMethods: !(pending && ch.pix),
+      qrBox: '0 0 ' + qr.size + ' ' + qr.size, qrPath: qr.path,
+      expiresAt: exp ? pad(exp.getHours()) + ':' + pad(exp.getMinutes()) : '',
+      copiaCola: pending && ch.pix ? ch.pix.copiaCola : '',
+      copyLabel: S.copied ? 'Copiado' : 'Copiar',
+      copyPix: () => {
+        const v = ch && ch.pix ? ch.pix.copiaCola : '';
+        const done = () => this.setState({ copied: true });
+        if (navigator.clipboard) navigator.clipboard.writeText(v).then(done, () => { const el = document.getElementById('lb-pix'); if (el) el.select(); });
+        else { const el = document.getElementById('lb-pix'); if (el) el.select(); }
+      },
+      simulated: !!(pending && ch.simulated),
+      hasBlock: !!block, block,
+      hasError: !!S.error, error: S.error,
+      busy: S.busy,
+      payDisabled: !canPay, payBg: canPay ? '#5B3FD6' : '#A9A3C2', payCursor: canPay ? 'pointer' : 'not-allowed',
+      payLabel: S.busy ? 'Gerando o Pix…' : 'Pagar ' + ((st && st.priceLabel) || '') + ' com Pix',
+      pay: () => {
+        if (!canPay) return;
+        this.setState({ busy: true, error: '' });
+        api.createCharge(this.id, 'pix')
+          .then(() => api.saleStatus(this.id))
+          .then((next) => {
+            this.apply(next); this.schedule();
+            setTimeout(() => { const el = document.querySelector('[data-testid="pix"]'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 80);
+          })
+          .catch((e) => this.setState({ busy: false, error: e.message }));
+      },
+      checkNow: () => {
+        this.setState({ busy: true, error: '' });
+        api.checkCharge(this.id).then(() => api.saleStatus(this.id)).then((next) => { this.apply(next); this.schedule(); })
+          .catch((e) => this.setState({ busy: false, error: e.message }));
+      },
+      simulate: () => {
+        this.setState({ busy: true, error: '' });
+        api.simulateCharge(this.id, 'aprovar').then(() => api.saleStatus(this.id)).then((next) => this.apply(next))
+          .catch((e) => this.setState({ busy: false, error: e.message }));
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -22,6 +22,8 @@ export default handler(async (req, res) => {
       return send(res, 200, Object.assign({}, t, { canEdit: !isClientUser(user) && canManage(user, t), mine: ownerOf(t) === user.id }));
     }
     const client = isClientUser(user);
+    // conta criada pelo próprio cliente no site: só os temas prontos da galeria (os temas da equipe são dela)
+    if (client && user.self) return send(res, 200, []);
     const list = Object.values(await hgetall(KEY)).map((t) => Object.assign({}, t, { canEdit: !client && canManage(user, t), mine: ownerOf(t) === user.id }));
     list.sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
     return send(res, 200, list);

@@ -14,7 +14,7 @@ import { uploadsMode, blobAuth } from './upload.js';
 const KEEP = 30;
 const PREFIX = 'backups/';
 const DIR = path.join(process.cwd(), '.data', 'backups');
-const FIXED = ['users', 'invites', 'themes', 'deleted', 'slugs', 'pedidos'];
+const FIXED = ['users', 'invites', 'themes', 'deleted', 'slugs', 'pedidos', 'licencas', 'cobrancas', 'cobranca-convite', 'config'];
 const NAME = /^convite-backup-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z(-[a-z-]+)?\.json$/;
 
 const blobMode = () => uploadsMode() === 'blob' || uploadsMode() === 'blob-oidc';

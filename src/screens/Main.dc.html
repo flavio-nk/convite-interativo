@@ -46,6 +46,9 @@ button{font-family:inherit}
       </sc-if>
     </div>
 
+    <sc-if value="{{showVerify}}" hint-placeholder-val="{{ false }}">
+      <p role="status" data-testid="main-confirmar" style="margin: 0; padding: 12px 14px; border-radius: 12px; background: #EFECFB; color: #2F1F8F; font-size: 14px">Confirme o seu e-mail para poder liberar os convites. <a href="{{verifyHref}}" style="font-weight: 700">Confirmar agora</a></p>
+    </sc-if>
     <sc-if value="{{hasAny}}" hint-placeholder-val="{{ true }}">
       <div style="display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center">
         <label style="flex: 1 1 260px; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 11px; border: 1px solid #D6D3E0; background: #FFFFFF; box-sizing: border-box">
@@ -92,6 +95,9 @@ button{font-family:inherit}
                 <p style="margin: 0; font-size: 13px; color: #3D3A4A">{{inv.statsLine}}</p>
               </div>
             </sc-if>
+            <sc-if value="{{inv.showPay}}" hint-placeholder-val="{{ false }}">
+              <p data-testid="card-pix" style="margin: 0; padding: 8px 12px; border-radius: 10px; background: #FFF1D6; color: #6B3A00; font-size: 13px; font-weight: 600">{{inv.payLine}}</p>
+            </sc-if>
             <sc-if value="{{inv.showSteps}}" hint-placeholder-val="{{ false }}">
               <div data-testid="card-steps" style="display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 12px; background: #FAF9FC; border: 1px solid #EEEDF3">
                 <p style="margin: 0; font-size: 13px; font-weight: 700">{{inv.stepsTitle}}</p>
@@ -118,9 +124,14 @@ button{font-family:inherit}
               <button role="menuitem" class="mi" onClick="{{inv.giveAccess}}" data-testid="menu-acesso" style="text-align: left; min-height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: #17151F; font: inherit; font-size: 14px; cursor: pointer">Dar acesso ao cliente…</button>
               <button role="menuitem" class="mi" onClick="{{inv.askTransfer}}" data-testid="menu-transferir" style="text-align: left; min-height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: #17151F; font: inherit; font-size: 14px; cursor: pointer">Transferir para outra conta…</button>
               </sc-if>
+              <sc-if value="{{inv.canGrant}}" hint-placeholder-val="{{ false }}">
+              <button role="menuitem" class="mi" onClick="{{inv.grant}}" data-testid="menu-liberar" style="text-align: left; min-height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: #17151F; font: inherit; font-size: 14px; cursor: pointer">Liberar sem cobrança</button>
+              </sc-if>
               <sc-if value="{{inv.canCreate}}" hint-placeholder-val="{{ true }}">
               <button role="menuitem" class="mi" onClick="{{inv.duplicate}}" style="text-align: left; min-height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: #17151F; font: inherit; font-size: 14px; cursor: pointer">Duplicar (para outro evento)</button>
               <span style="height: 1px; background: #EEEDF3; margin: 4px 0"></span>
+              </sc-if>
+              <sc-if value="{{inv.canDelete}}" hint-placeholder-val="{{ true }}">
               <button role="menuitem" class="mi" onClick="{{inv.askDelete}}" aria-label="Excluir {{inv.title}}" style="text-align: left; min-height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: #B42318; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Excluir convite…</button>
               </sc-if>
             </div>
@@ -132,13 +143,16 @@ button{font-family:inherit}
     <sc-if value="{{loading}}" hint-placeholder-val="{{ false }}">
       <p style="margin: 16px 0; color: #5E5A6B">Carregando convites…</p>
     </sc-if>
+    <sc-if value="{{showDraftHint}}" hint-placeholder-val="{{ false }}">
+      <p style="margin: 0; font-size: 13px; color: #5E5A6B">{{draftHint}}</p>
+    </sc-if>
     <sc-if value="{{hasError}}" hint-placeholder-val="{{ false }}">
       <p role="alert" style="margin: 0; padding: 12px 14px; border-radius: 10px; background: #FDECEA; color: #8C1D13">{{error}} <button onClick="{{reload}}" style="border: 0; background: transparent; color: #8C1D13; font-weight: 700; text-decoration: underline; cursor: pointer; font-size: 15px">Tentar de novo</button></p>
     </sc-if>
     <sc-if value="{{isNoneClient}}" hint-placeholder-val="{{ false }}">
       <section aria-label="Nenhum convite" data-testid="cliente-vazio" style="padding: 28px; border-radius: 18px; border: 1.5px dashed #C9C4DB; background: #FFFFFF">
         <h2 style="margin: 0 0 6px; font-size: 22px">Seu convite ainda não chegou aqui</h2>
-        <p style="margin: 0; font-size: 15px; color: #5E5A6B">Assim que quem está fazendo o seu convite passá-lo para a sua conta, ele aparece nesta página. Daqui você acompanha as respostas dos convidados e ajusta textos e fotos quando quiser.</p>
+        <p style="margin: 0; font-size: 15px; color: #5E5A6B">Assim que quem está fazendo o seu convite passá-lo para a sua conta, ele aparece nesta página. Daqui você acompanha as respostas dos convidados e ajusta textos e fotos quando quiser. Se preferir, monte um convite novo pelo botão “Novo convite”.</p>
       </section>
     </sc-if>
     <sc-if value="{{isNone}}" hint-placeholder-val="{{ false }}">
@@ -317,8 +331,25 @@ class Component extends DCLogic {
       .catch((e) => this.setState({ items: [], error: e.message }));
   }
   status(i) {
+    const a = i.access;
+    // convite de cliente: a liberação manda (sem liberação, nunca está no ar)
+    if (a && a.needs) {
+      if (a.encerrado) return 'Encerrado';
+      if (!a.liberado) return a.suspenso ? 'Suspenso' : (i.pagamento ? 'Aguardando pagamento' : 'Em preparo');
+      return i.status === 'publicado' ? 'No ar' : 'Fora do ar';
+    }
     if (i.status === 'publicado' && api.fmt.isPast(i.eventDate)) return 'Encerrado';
     return i.status === 'publicado' ? 'No ar' : 'Em preparo';
+  }
+  // grupo dos filtros (No ar, Em preparo, Encerrados)
+  group(label) {
+    return label === 'No ar' || label === 'Encerrado' ? label : 'Em preparo';
+  }
+  // administrador: libera sem cobrança o convite de um cliente (cortesia, pagamento combinado fora do site)
+  grant(i) {
+    this.setState({ menu: null });
+    api.grantLicense(i.id, 'Pelo menu do convite').then(() => { this.say('“' + i.title + '” foi liberado sem cobrança.'); this.load(); })
+      .catch((e) => this.setState({ error: e.message }));
   }
   monogram(t) {
     const s = String(t || '').trim();
@@ -442,14 +473,15 @@ class Component extends DCLogic {
     const st = this.state;
     const all = st.items || [];
     const fonts = { cormorant: "'Cormorant Garamond', Georgia, serif", playfair: "'Playfair Display', Georgia, serif", bodoni: "'Bodoni Moda', Georgia, serif", dmserif: "'DM Serif Display', Georgia, serif", italiana: "'Italiana', serif", greatvibes: "'Great Vibes', cursive", caveat: "'Caveat', cursive", bricolage: "'Bricolage Grotesque', sans-serif", syne: "'Syne', sans-serif", josefin: "'Josefin Sans', sans-serif", jakarta: "'Plus Jakarta Sans', sans-serif" };
-    const badge = { 'No ar': ['#DDF3E4', '#135C2E'], 'Em preparo': ['#FFF1D6', '#8A4B00'], 'Encerrado': ['#ECEBF0', '#4A4757'] };
+    const badge = { 'No ar': ['#DDF3E4', '#135C2E'], 'Em preparo': ['#FFF1D6', '#8A4B00'], 'Encerrado': ['#ECEBF0', '#4A4757'], 'Aguardando pagamento': ['#FFF1D6', '#6B3A00'], 'Suspenso': ['#FDECEA', '#8C1D13'], 'Fora do ar': ['#ECEBF0', '#4A4757'] };
     const filterMap = { 'Todos': null, 'No ar': 'No ar', 'Em preparo': 'Em preparo', 'Encerrados': 'Encerrado' };
     const want = filterMap[st.filter];
     const q = st.query.trim().toLowerCase();
     const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
-    const withStatus = all.map((i) => Object.assign({}, i, { statusLabel: this.status(i) }));
+    const withStatus = all.map((i) => { const l = this.status(i); return Object.assign({}, i, { statusLabel: l, groupLabel: this.group(l) }); });
+    const client = api.isClient();
     const time = (iso) => { const t = iso ? new Date(iso).getTime() : NaN; return isNaN(t) ? null : t; };
-    const sorted = withStatus.filter((i) => !want || i.statusLabel === want)
+    const sorted = withStatus.filter((i) => !want || i.groupLabel === want)
       .filter((i) => !q || String(i.title).toLowerCase().indexOf(q) !== -1)
       .sort((a, b) => {
         if (st.sort === 'nome') return String(a.title).localeCompare(String(b.title), 'pt-BR');
@@ -466,7 +498,11 @@ class Component extends DCLogic {
       const th = i.theme || {};
       const s = i.stats || {};
       const ready = i.ready || { steps: [], done: 0, total: 0 };
-      const live = i.statusLabel === 'No ar', ended = i.statusLabel === 'Encerrado', draft = i.statusLabel === 'Em preparo';
+      const live = i.statusLabel === 'No ar', ended = i.statusLabel === 'Encerrado', draft = i.groupLabel === 'Em preparo';
+      const acc = i.access || {};
+      // convite de cliente sem liberação: o caminho para enviar passa por "Liberar"
+      const release = !!(acc.needs && !acc.liberado);
+      const waiting = i.statusLabel === 'Aguardando pagamento' || i.statusLabel === 'Suspenso';
       const answered = (s.yes || 0) + (s.no || 0);
       const totalBar = s.invited ? Math.max(s.invited, answered) : answered;
       const pct = (n) => (totalBar ? Math.round((n / totalBar) * 1000) / 10 : 0) + '%';
@@ -484,7 +520,10 @@ class Component extends DCLogic {
         monogram: this.monogram(i.coverTitle || i.title),
         when: (i.eventDate ? api.fmt.card(i.eventDate) : 'Data a definir') + (i.place ? ' · ' + i.place : ''),
         showOwner: api.isAdmin() && !!i.ownerName, ownerName: i.ownerName || '', ownerClient: i.ownerRole === 'cliente',
-        canAdmin: api.isAdmin(), canCreate: !api.isClient(),
+        canAdmin: api.isAdmin(), canCreate: true,
+        canDelete: !(client && acc.liberado),
+        canGrant: api.isAdmin() && !!acc.needs && !acc.liberado && !acc.suspenso,
+        grant: () => this.grant(i),
         fromOrder: api.isAdmin() && !!i.pedidoId && i.ownerId === 'admin',
         giveAccess: () => this.openAccess(i),
         askTransfer: () => this.openTransfer(i),
@@ -496,15 +535,17 @@ class Component extends DCLogic {
           : (answered || s.invited
             ? plural(s.people || 0, 'pessoa vai', 'pessoas vão') + ' · ' + (s.no || 0) + ' não ' + ((s.no || 0) === 1 ? 'vai' : 'vão') + (s.pending != null ? ' · ' + s.pending + ' sem resposta' : '') + dl
             : 'Nenhuma resposta ainda' + dl),
-        showSteps: draft && ready.total > 0,
-        stepsTitle: missing <= 1 ? 'Falta 1 passo para publicar' : 'Faltam ' + missing + ' passos para publicar',
+        showSteps: draft && ready.total > 0 && !waiting,
+        stepsTitle: (missing <= 1 ? 'Falta 1 passo para ' : 'Faltam ' + missing + ' passos para ') + (release ? 'liberar' : 'publicar'),
+        showPay: !!i.pagamento && !acc.liberado,
+        payLine: i.pagamento ? 'Pix gerado · expira às ' + new Date(i.pagamento.expiresAt).toTimeString().slice(0, 5) : '',
         steps: ready.steps.map((x) => ({ label: x.label, mark: x.ok ? '✓' : '○', color: x.ok ? '#135C2E' : '#8A4B00' })),
-        primaryLabel: draft ? 'Continuar editando' : 'Ver respostas',
-        primaryHref: draft ? '#/Editor/' + i.id : '#/Respostas/' + i.id,
+        primaryLabel: waiting ? (i.statusLabel === 'Suspenso' ? 'Ver situação' : 'Ver o Pix') : (draft ? 'Continuar editando' : 'Ver respostas'),
+        primaryHref: waiting ? '#/Liberar/' + i.id : (draft ? '#/Editor/' + i.id : '#/Respostas/' + i.id),
         primaryBg: ended ? '#FFFFFF' : '#5B3FD6', primaryFg: ended ? '#17151F' : '#FFFFFF', primaryRing: ended ? '#D6D3E0' : '#5B3FD6',
-        secondLabel: draft ? 'Ver' : 'Editar',
-        secondHref: draft ? '#/c/' + i.id : '#/Editor/' + i.id,
-        secondTarget: draft ? '_blank' : '_self',
+        secondLabel: release && !waiting ? 'Liberar' : (draft && !waiting ? 'Ver' : 'Editar'),
+        secondHref: release && !waiting ? '#/Liberar/' + i.id : (draft && !waiting ? '#/c/' + i.id : '#/Editor/' + i.id),
+        secondTarget: draft && !release && !waiting ? '_blank' : '_self',
         viewHref: '#/c/' + i.id,
         editHref: '#/Editor/' + i.id,
         rsvpHref: '#/Respostas/' + i.id,
@@ -515,7 +556,7 @@ class Component extends DCLogic {
         askDelete: () => this.setState({ pending: i.id, menu: null })
       };
     });
-    const count = (label) => (label === 'Todos' ? withStatus.length : withStatus.filter((i) => i.statusLabel === filterMap[label]).length);
+    const count = (label) => (label === 'Todos' ? withStatus.length : withStatus.filter((i) => i.groupLabel === filterMap[label]).length);
     const pills = ['Todos', 'No ar', 'Em preparo', 'Encerrados'].map((label) => {
       const on = label === st.filter;
       return { label: label + ' · ' + count(label), pressed: on ? 'true' : 'false', bg: on ? '#17151F' : '#FFFFFF', fg: on ? '#FFFFFF' : '#17151F', border: on ? '#17151F' : '#D6D3E0', pick: () => this.setState({ filter: label }) };
@@ -529,7 +570,11 @@ class Component extends DCLogic {
     return {
       logout: () => { if (this.props.onLogout) this.props.onLogout(); },
       heading: first ? 'Olá, ' + first : 'Meus convites',
-      canCreate: !api.isClient(),
+      canCreate: true,
+      showVerify: client && !!u.self && !u.emailVerified && !!api.site().emailReady,
+      verifyHref: '#/Confirmar?next=Main',
+      showDraftHint: client && n > 0,
+      draftHint: 'Você pode ter até 3 convites em preparo ao mesmo tempo. Convites liberados não entram nessa conta.',
       acc: this.accVals(), tr: this.trVals(),
       countLabel: loading ? '' : (api.isAdmin() ? 'Todos os convites da plataforma · ' : '') + plural(n, 'convite', 'convites') + (soon ? ' · ' + plural(soon, 'evento', 'eventos') + ' nos próximos 30 dias' : ''),
       invites, pills, loading,
@@ -542,8 +587,8 @@ class Component extends DCLogic {
       startNew: () => { try { sessionStorage.removeItem('ci:novo'); } catch (e) {} },
       hasError: !!st.error, error: st.error,
       reload: () => this.load(),
-      isNone: !loading && !st.error && n === 0 && !api.isClient(),
-      isNoneClient: !loading && !st.error && n === 0 && api.isClient(),
+      isNone: !loading && !st.error && n === 0 && (!client || !!u.self),
+      isNoneClient: !loading && !st.error && n === 0 && client && !u.self,
       isFilteredEmpty: !loading && !st.error && n > 0 && invites.length === 0,
       showModal: !!pendingItem,
       modalTitle: pendingItem ? pendingItem.title : '',

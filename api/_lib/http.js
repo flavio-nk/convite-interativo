@@ -83,6 +83,13 @@ export function handler(fn) {
   };
 }
 
+// endereço do site (para montar links que vão por e-mail ou WhatsApp)
+export function originOf(req) {
+  const host = req.headers['x-forwarded-host'] || req.headers.host || '';
+  const proto = String(req.headers['x-forwarded-proto'] || (process.env.VERCEL ? 'https' : 'http')).split(',')[0];
+  return host ? proto + '://' + host : '';
+}
+
 export function newId(len = 10) {
   const chars = 'abcdefghijkmnpqrstuvwxyz23456789';
   let s = '';

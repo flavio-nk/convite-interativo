@@ -1,5 +1,6 @@
 import { handler, query, readBody, send, httpError, newId } from './_lib/http.js';
-import { currentUser, requireUser, canManage } from './_lib/auth.js';
+import { currentUser, requireUser, canManage, isAdminUser } from './_lib/auth.js';
+import { accessOf, isPublic, requireReleased } from './_lib/licencas.js';
 import { hget, hset, hdel, hgetall, hlen } from './_lib/store.js';
 import { maxPeople } from './guests.js';
 import { validId, clientIp, rateLimit } from './_lib/guard.js';
@@ -38,8 +39,12 @@ export default handler(async (req, res) => {
   if (req.method === 'POST') {
     const inv = await hget('invites', inviteId);
     // quem gerencia o convite (dono ou administrador) pode responder por um convidado
-    const admin = canManage(await currentUser(req), inv);
-    if (!inv || (!admin && inv.status !== 'publicado')) throw httpError(404, 'Convite não encontrado ou ainda não publicado.');
+    const me = await currentUser(req);
+    const admin = canManage(me, inv);
+    const acc = inv ? await accessOf(inv) : null;
+    if (!inv || (!admin && !isPublic(inv, acc))) throw httpError(404, 'Convite não encontrado ou ainda não publicado.');
+    // convite de cliente sem liberação: nem o dono registra respostas (na prévia, nada é enviado)
+    if (admin) requireReleased(acc, isAdminUser(me), 'receber respostas');
     // limite de envios por aparelho (IP) e convite: evita robôs enchendo a lista de respostas
     if (!admin) await rateLimit('rsvp:' + inviteId + ':' + clientIp(req), 30, 10 * 60, 'Muitas respostas enviadas daqui.');
     const body = await readBody(req);

@@ -615,6 +615,27 @@ export const api = {
   // conta de cliente: só edita os convites que estão nela e acompanha as respostas
   isClient: () => !!(config && config.client),
 
+  // venda pelo site (cadastro aberto, preço, e-mail e pagamento disponíveis)
+  site: () => (config && config.site) || {},
+  // cadastro pelo site e confirmação do e-mail
+  signup: (data) => call('POST', '/api/auth?action=signup', data),
+  sendCode: () => call('POST', '/api/auth?action=sendcode', {}),
+  verifyCode: (code) => call('POST', '/api/auth?action=verify', { code }),
+  forgot: (email) => call('POST', '/api/auth?action=forgot', { email }),
+  // liberação do convite (dono) e painel de vendas (administradores)
+  publishInvite: (id, on) => call('PUT', '/api/invites?action=publish&id=' + enc(id), { on: !!on }),
+  saleStatus: (id) => call('GET', '/api/vendas?action=status&invite=' + enc(id)),
+  createCharge: (id, method) => call('POST', '/api/vendas?action=charge&invite=' + enc(id), { method }),
+  checkCharge: (id) => call('POST', '/api/vendas?action=check&invite=' + enc(id), {}),
+  simulateCharge: (id, result) => call('POST', '/api/vendas?action=simulate&invite=' + enc(id), { result }),
+  salesConfig: () => call('GET', '/api/vendas?action=config'),
+  saveSalesConfig: (data) => call('PUT', '/api/vendas?action=config', data),
+  listSales: () => call('GET', '/api/vendas'),
+  grantLicense: (id, note) => call('POST', '/api/vendas?action=grant&invite=' + enc(id), { note: note || '' }),
+  suspendLicense: (id, reason) => call('POST', '/api/vendas?action=suspend&invite=' + enc(id), { reason: reason || '' }),
+  reactivateLicense: (id) => call('POST', '/api/vendas?action=reactivate&invite=' + enc(id), {}),
+  money(cents) { return cents ? 'R$ ' + (cents / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.') : ''; },
+
   // link de acesso do cliente
   accessInfo: (token) => call('POST', '/api/auth?action=access', { token }),
   setPasswordByLink: (token, password) => call('POST', '/api/auth?action=setpw', { token, password }),

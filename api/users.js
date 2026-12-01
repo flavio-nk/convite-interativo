@@ -1,12 +1,13 @@
 // Usuários da plataforma (só administradores): listar, criar, editar, ativar/inativar,
 // dar acesso a um cliente (cria a conta, passa o convite para ela e gera o link de acesso)
 // e gerar um novo link de acesso (serve também para o usuário trocar uma senha esquecida).
-import { handler, query, readBody, send, httpError, newId } from './_lib/http.js';
+import { handler, query, readBody, send, httpError, newId, originOf } from './_lib/http.js';
 import {
-  requireAdmin, publicUser, masterUser, hashPassword, newVersion, MASTER_ID, checkPasswordRules, createAccessToken
+  requireAdmin, publicUser, masterUser, hashPassword, newVersion, MASTER_ID, checkPasswordRules, createAccessToken, suggestUsername
 } from './_lib/auth.js';
 import { hget, hset, hgetall } from './_lib/store.js';
 import { validId } from './_lib/guard.js';
+import { grantLicense, getLicense, saveLicense } from './_lib/licencas.js';
 
 const KEY = 'users';
 const str = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
@@ -45,19 +46,6 @@ function validate(body, prev, all) {
   return out;
 }
 
-// nome de usuário a partir do nome ("Ana Paula Souza" → "ana.souza", "ana.souza2"…)
-function suggestUsername(name, all) {
-  const words = String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-    .replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter((w) => w && !['de', 'da', 'do', 'das', 'dos', 'e'].includes(w));
-  let base = (words.length > 1 ? words[0] + '.' + words[words.length - 1] : words[0] || 'cliente').slice(0, 24);
-  if (base.length < 3) base = (base + 'cliente').slice(0, 10);
-  if (base === MASTER_ID) base = 'admin.cliente';
-  const taken = new Set(all.map((u) => String(u.username).toLowerCase()));
-  let u = base, n = 2;
-  while (taken.has(u)) u = base + n++;
-  return u;
-}
-
 // mensagem pronta para enviar ao cliente (WhatsApp ou e-mail)
 function accessMessage(user, link, title) {
   const first = String(user.name || '').split(/\s+/)[0] || '';
@@ -65,12 +53,6 @@ function accessMessage(user, link, title) {
     (title ? 'Seu convite "' + title + '" já está na sua conta. ' : 'Sua conta de convites está pronta. ') +
     'Pelo link abaixo você cria a sua senha e passa a acompanhar as respostas dos convidados e ajustar o convite quando quiser:\n\n' +
     link + '\n\nSeu usuário: ' + user.username + '\nO link vale por 7 dias e pode ser usado uma vez.';
-}
-
-function originOf(req) {
-  const host = req.headers['x-forwarded-host'] || req.headers.host || '';
-  const proto = String(req.headers['x-forwarded-proto'] || (process.env.VERCEL ? 'https' : 'http')).split(',')[0];
-  return host ? proto + '://' + host : '';
 }
 
 async function linkFor(req, user, me, title) {
@@ -107,6 +89,12 @@ export default handler(async (req, res) => {
     }
     if (inv && inv.ownerId !== u.id) {
       await hset('invites', inv.id, Object.assign({}, inv, { ownerId: u.id, transferredAt: new Date().toISOString(), transferredBy: me.id }));
+    }
+    // convite entregue pela equipe: vai liberado (o pagamento foi combinado fora da plataforma)
+    if (inv) {
+      await grantLicense(Object.assign({}, inv, { ownerId: u.id }), { kind: 'atendimento', by: me.id });
+      const lic = await getLicense(inv.id);
+      if (lic && lic.ownerId !== u.id) await saveLicense(Object.assign({}, lic, { ownerId: u.id }));
     }
     const out = await linkFor(req, u, me, inv && inv.title);
     return send(res, 201, Object.assign({ user: publicUser(await hget(KEY, u.id)) }, out));

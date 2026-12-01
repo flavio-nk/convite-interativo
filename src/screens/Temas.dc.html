@@ -187,6 +187,9 @@ button,select{font-family:inherit}
   </sc-if>
 </div>
 </sc-if>
+<sc-if value="{{showSignup}}" hint-placeholder-val="{{ false }}">
+  <dc-import name="Cadastro" on-done="{{signupDone}}" on-close="{{signupClose}}" hint-size="100%,100%"></dc-import>
+</sc-if>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"route":{"editor":null},"$preview":{"width":1280,"height":2900}}'>
@@ -305,6 +308,27 @@ class Component extends DCLogic {
           api.navigate('Novo');
           return;
         }
+        // sem conta (cadastro pelo site): pede a conta agora; o convite é criado logo depois
+        if (!(api.config() && api.config().logged)) { this.setState({ busy: false, signup: true }); return; }
+        this.createFromNovo(sel, theme, nv);
+      },
+      showSignup: !!st.signup,
+      signupDone: (r) => {
+        this.setState({ signup: false, busy: true });
+        const go = () => this.createFromNovo(sel, this.toPayload(sel), nv, r && r.codeSent);
+        (this.props.onLogin ? Promise.resolve(this.props.onLogin()) : api.me()).then(go, go);
+      },
+      signupClose: () => this.setState({ signup: false }),
+      canCreate: !!(api.config() && api.config().logged) && !api.isClient(),
+      newTheme: () => api.navigate('CriarTema'),
+      editTheme: () => { if (sel.themeId) api.navigate('CriarTema/' + sel.themeId); }
+    };
+  }
+
+  // cria o convite com os dados da etapa 1 e abre o editor (conta nova: antes, confirma o e-mail)
+  createFromNovo(sel, theme, nv, confirm) {
+    {
+        this.setState({ busy: true, error: '' });
         const names = String(nv.names || '').trim();
         const titles = { casamento: 'Casamento ' + names, aniversario: 'Aniversário de ' + names, infantil: 'Festa de ' + names, cha: 'Chá de bebê de ' + names, formatura: 'Formatura ' + names };
         const kickers = { casamento: 'Casamento', aniversario: 'Aniversário', infantil: 'Festa infantil', cha: 'Chá de bebê', formatura: 'Formatura', corporativo: 'Evento', religioso: 'Celebração' };
@@ -315,13 +339,9 @@ class Component extends DCLogic {
           kicker: theme.openKicker || kickers[nv.kind] || theme.kicker,
           coverTitle: names || 'Título do evento', status: 'rascunho', theme, themeBase: theme, eventDate, setup
         })
-          .then((inv) => { try { sessionStorage.removeItem('ci:novo'); } catch (e) {} api.navigate('Editor/' + inv.id); })
+          .then((inv) => { try { sessionStorage.removeItem('ci:novo'); } catch (e) {} api.navigate(confirm ? 'Confirmar?next=' + encodeURIComponent('Editor/' + inv.id) : 'Editor/' + inv.id); })
           .catch((e) => this.setState({ busy: false, error: e.message }));
-      },
-      canCreate: !api.isClient(),
-      newTheme: () => api.navigate('CriarTema'),
-      editTheme: () => { if (sel.themeId) api.navigate('CriarTema/' + sel.themeId); }
-    };
+    }
   }
 }
 </script>

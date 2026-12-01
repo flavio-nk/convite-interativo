@@ -5,13 +5,16 @@ import { api } from './api.js';
 
 const h = React.createElement;
 
-const ADMIN = new Set(['Main', 'Novo', 'Temas', 'CriarTema', 'Editor', 'Respostas', 'Usuarios', 'Pedidos']);
+const ADMIN = new Set(['Main', 'Novo', 'Temas', 'CriarTema', 'Editor', 'Respostas', 'Usuarios', 'Pedidos', 'Liberar', 'Confirmar', 'Vendas']);
 // telas só de administradores
-const ADMIN_ONLY = new Set(['Usuarios', 'Pedidos']);
-// telas abertas sem login: link de acesso do cliente e formulário de pedido
-const PUBLIC = new Set(['Acesso', 'Pedido']);
-// telas que a conta de cliente não usa (ela não cria convites nem temas)
-const NOT_CLIENT = new Set(['Novo', 'CriarTema', 'Usuarios', 'Pedidos']);
+const ADMIN_ONLY = new Set(['Usuarios', 'Pedidos', 'Vendas']);
+// telas abertas sem login: link de acesso do cliente, formulário de pedido, página de venda e termos
+const PUBLIC = new Set(['Acesso', 'Pedido', 'Criar', 'Termos']);
+// com o cadastro pelo site aberto, os dois primeiros passos do convite funcionam sem conta
+// (a conta é pedida ao escolher o visual)
+const ANON = new Set(['Novo', 'Temas']);
+// telas que a conta de cliente não usa (ela não cria temas)
+const NOT_CLIENT = new Set(['CriarTema', 'Usuarios', 'Pedidos', 'Vendas']);
 
 // #/Editor/abc?x=1  →  { name: 'Editor', params: { id: 'abc', x: '1' } }
 // #/c/abc           →  convite do convidado
@@ -26,6 +29,8 @@ function parseRoute() {
   }
   // formulário de pedido: /pedido (link fácil de divulgar)
   if (/^\/pedido\/?$/.test(window.location.pathname) && !window.location.hash) return { name: 'Pedido', params: {}, key: 'pedido' };
+  // página de venda: /criar
+  if (/^\/criar\/?$/.test(window.location.pathname) && !window.location.hash) return { name: 'Criar', params: {}, key: 'criar' };
   const raw = window.location.hash.replace(/^#\/?/, '');
   const [pathPart, queryPart] = raw.split('?');
   const parts = pathPart.split('/').filter(Boolean);
@@ -171,17 +176,26 @@ function App() {
     return h(Acesso, { key: route.key, route, onLogin: () => refreshMe().then(() => { window.location.hash = '#/Main'; }) });
   }
   if (!me) return h(Loading);
+  if (route.name === 'Criar' || route.name === 'Termos') {
+    const Page = getComponent(route.name);
+    return h(Page, { key: route.key + ':' + visit, route, me });
+  }
   if (!me.logged) {
+    // sem conta: dados do evento e escolha do visual (a conta é criada ao escolher o tema)
+    if (ANON.has(route.name) && me.site && me.site.open && (route.name === 'Novo' || route.params.novo)) {
+      const Screen = getComponent(route.name);
+      return h(Screen, { key: route.key + ':' + visit, route, onLogin: refreshMe, onLogout: refreshMe });
+    }
     const Login = getComponent('Login');
     return h(Login, { me, onLogin: refreshMe });
   }
   // o painel de administração (Usuários) é só para administradores
   let name = ADMIN_ONLY.has(route.name) && !me.admin ? 'Main' : route.name;
   // cliente: Temas só para trocar o tema de um convite dele
-  if (me.client && (NOT_CLIENT.has(name) || (name === 'Temas' && !route.params.invite))) name = 'Main';
+  if (me.client && (NOT_CLIENT.has(name) || (name === 'Temas' && !route.params.invite && !route.params.novo))) name = 'Main';
   const Screen = getComponent(name);
   // cada visita começa do zero, como um carregamento real de página
-  return h(Screen, { key: route.key + ':' + visit, route, onLogout: refreshMe });
+  return h(Screen, { key: route.key + ':' + visit, route, onLogout: refreshMe, onLogin: refreshMe });
 }
 
 const root = document.getElementById('app');

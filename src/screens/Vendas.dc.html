@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Vendas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0;background:#F4F3F8}
+.vd-card{background:#FFFFFF;border:1px solid #E3E1EA;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.vd-btn:focus-visible,.vd-in:focus{outline:2px solid #5B3FD6;outline-offset:1px}
+.vd-in{box-sizing:border-box;min-height:44px;padding:0 12px;border:1px solid #D6D3E0;border-radius:10px;background:#FFFFFF;color:#17151F;font:inherit;font-size:15px}
+.vd-tbl{width:100%;border-collapse:collapse;font-size:14px;min-width:640px}
+.vd-tbl th{text-align:left;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#5E5A6B;padding:8px 10px;border-bottom:1px solid #E3E1EA;white-space:nowrap}
+.vd-tbl td{padding:10px;border-bottom:1px solid #EEEDF3;vertical-align:top}
+.vd-tbl tr:last-child td{border-bottom:0}
+.vd-x:hover{background:rgba(127,120,150,.16)}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #F4F3F8; color: #17151F; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.5">
+  <dc-import name="Topo" active="vendas" on-logout="{{logout}}" hint-size="100%,64px"></dc-import>
+  <main style="max-width: 1100px; margin: 0 auto; padding: 24px 20px 64px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+    <div>
+      <h1 style="margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.02em">Vendas</h1>
+      <p style="margin: 4px 0 0; color: #5E5A6B">Cadastro pelo site, preço e liberação dos convites dos clientes.</p>
+    </div>
+    <sc-if value="{{hasError}}" hint-placeholder-val="{{ false }}">
+      <p role="alert" style="margin: 0; padding: 12px 14px; border-radius: 12px; background: #FDECEA; color: #8C1D13">{{error}}</p>
+    </sc-if>
+
+    <section aria-labelledby="vd-cfg" class="vd-card">
+      <h2 id="vd-cfg" style="margin: 0; font-size: 18px; font-weight: 800">Venda pelo site</h2>
+      <div style="display: flex; flex-wrap: wrap; gap: 18px 28px; align-items: flex-end">
+        <label style="display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer">
+          <input type="checkbox" id="vd-open" data-testid="vd-open" checked="{{cfgOpen}}" onChange="{{onOpen}}" style="width: 22px; height: 22px; margin: 0; accent-color: #5B3FD6">
+          <span><b style="display: block; font-size: 15px">Cadastro e criação pelo site</b><span style="font-size: 13px; color: #5E5A6B">{{openHint}}</span></span>
+        </label>
+        <div>
+          <label for="vd-price" style="display: block; font-weight: 700; font-size: 14px; margin-bottom: 4px">Preço por convite (R$)</label>
+          <input class="vd-in" id="vd-price" data-testid="vd-price" inputmode="decimal" value="{{priceInput}}" onInput="{{onPrice}}" style="width: 160px" placeholder="Ex.: 49,90">
+        </div>
+        <button class="vd-btn" data-testid="vd-salvar" onClick="{{saveCfg}}" disabled="{{cfgBusy}}" style="min-height: 44px; padding: 0 20px; border-radius: 10px; border: 0; background: #5B3FD6; color: #FFFFFF; font: inherit; font-weight: 700; cursor: pointer">{{saveLabel}}</button>
+      </div>
+      <sc-if value="{{hasCfgNote}}" hint-placeholder-val="{{ false }}">
+        <p role="status" style="margin: 0; font-size: 14px; color: {{cfgNoteColor}}; font-weight: 600">{{cfgNote}}</p>
+      </sc-if>
+      <ul style="margin: 0; padding: 14px 0 0; border-top: 1px solid #EEEDF3; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 14px">
+        <li style="display: flex; gap: 10px; align-items: baseline"><span style="flex: none; width: 10px; height: 10px; border-radius: 50%; background: {{payDot}}"></span><span><b>Pagamento online:</b> {{payText}}</span></li>
+        <li style="display: flex; gap: 10px; align-items: baseline"><span style="flex: none; width: 10px; height: 10px; border-radius: 50%; background: {{mailDot}}"></span><span><b>E-mails (código, recibo, senha):</b> {{mailText}}</span></li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="vd-pend" class="vd-card">
+      <h2 id="vd-pend" style="margin: 0; font-size: 18px; font-weight: 800">Convites de clientes sem liberação <span style="color: #5E5A6B; font-weight: 600">({{pendCount}})</span></h2>
+      <sc-if value="{{noPend}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; color: #5E5A6B">Nenhum convite esperando liberação.</p></sc-if>
+      <sc-if value="{{hasPend}}" hint-placeholder-val="{{ true }}">
+        <div style="overflow-x: auto">
+          <table class="vd-tbl">
+            <thead><tr><th scope="col">Convite</th><th scope="col">Cliente</th><th scope="col">Evento</th><th scope="col">Atualizado</th><th scope="col"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Ações</span></th></tr></thead>
+            <tbody>
+              <sc-for list="{{pend}}" as="p" hint-placeholder-count="2">
+                <tr>
+                  <td><b>{{p.title}}</b></td>
+                  <td>{{p.ownerName}}<span style="display: block; font-size: 13px; color: #5E5A6B">{{p.ownerEmail}}</span></td>
+                  <td style="white-space: nowrap">{{p.event}}</td>
+                  <td style="white-space: nowrap">{{p.updated}}</td>
+                  <td style="text-align: right"><button class="vd-btn" data-testid="vd-liberar" onClick="{{p.grant}}" style="min-height: 38px; padding: 0 12px; border-radius: 9px; border: 1px solid #D6D3E0; background: #FFFFFF; color: #17151F; font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap">Liberar sem cobrança</button></td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+      </sc-if>
+    </section>
+
+    <section aria-labelledby="vd-lic" class="vd-card">
+      <h2 id="vd-lic" style="margin: 0; font-size: 18px; font-weight: 800">Liberações <span style="color: #5E5A6B; font-weight: 600">({{licCount}})</span></h2>
+      <sc-if value="{{noLic}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; color: #5E5A6B">Nenhuma liberação ainda.</p></sc-if>
+      <sc-if value="{{hasLic}}" hint-placeholder-val="{{ true }}">
+        <div style="overflow-x: auto">
+          <table class="vd-tbl">
+            <thead><tr><th scope="col">Convite</th><th scope="col">Cliente</th><th scope="col">Como</th><th scope="col">Valor</th><th scope="col">Quando</th><th scope="col">Situação</th><th scope="col"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Ações</span></th></tr></thead>
+            <tbody>
+              <sc-for list="{{lic}}" as="l" hint-placeholder-count="3">
+                <tr>
+                  <td><b>{{l.title}}</b><span style="display: block; font-size: 13px; color: #5E5A6B">{{l.event}}</span></td>
+                  <td>{{l.ownerName}}<span style="display: block; font-size: 13px; color: #5E5A6B">{{l.ownerEmail}}</span></td>
+                  <td>{{l.kind}}<span style="display: block; font-size: 13px; color: #5E5A6B">{{l.by}}</span></td>
+                  <td style="white-space: nowrap; font-variant-numeric: tabular-nums">{{l.amount}}</td>
+                  <td style="white-space: nowrap">{{l.at}}</td>
+                  <td><span style="padding: 3px 10px; border-radius: 999px; background: {{l.badgeBg}}; color: {{l.badgeFg}}; font-size: 12px; font-weight: 800; white-space: nowrap">{{l.status}}</span><span style="display: block; font-size: 12px; color: #5E5A6B; margin-top: 4px">{{l.reason}}</span></td>
+                  <td style="text-align: right">
+                    <sc-if value="{{l.active}}" hint-placeholder-val="{{ true }}"><button class="vd-btn" data-testid="vd-suspender" onClick="{{l.suspend}}" style="min-height: 38px; padding: 0 12px; border-radius: 9px; border: 1px solid #F3C7C1; background: #FFFFFF; color: #B42318; font: inherit; font-weight: 700; font-size: 13px; cursor: pointer">Suspender</button></sc-if>
+                    <sc-if value="{{l.suspended}}" hint-placeholder-val="{{ false }}"><button class="vd-btn" data-testid="vd-reativar" onClick="{{l.reactivate}}" style="min-height: 38px; padding: 0 12px; border-radius: 9px; border: 1px solid #D6D3E0; background: #FFFFFF; color: #17151F; font: inherit; font-weight: 700; font-size: 13px; cursor: pointer">Reativar</button></sc-if>
+                  </td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+      </sc-if>
+    </section>
+
+    <section aria-labelledby="vd-cob" class="vd-card">
+      <h2 id="vd-cob" style="margin: 0; font-size: 18px; font-weight: 800">Cobranças <span style="color: #5E5A6B; font-weight: 600">({{chCount}})</span></h2>
+      <sc-if value="{{noCh}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; color: #5E5A6B">Nenhuma cobrança ainda.</p></sc-if>
+      <sc-if value="{{hasCh}}" hint-placeholder-val="{{ true }}">
+        <div style="overflow-x: auto">
+          <table class="vd-tbl">
+            <thead><tr><th scope="col">Convite</th><th scope="col">Cliente</th><th scope="col">Forma</th><th scope="col">Valor</th><th scope="col">Criada</th><th scope="col">Situação</th></tr></thead>
+            <tbody>
+              <sc-for list="{{ch}}" as="c" hint-placeholder-count="3">
+                <tr>
+                  <td><b>{{c.title}}</b></td>
+                  <td>{{c.ownerName}}</td>
+                  <td>{{c.method}}</td>
+                  <td style="white-space: nowrap; font-variant-numeric: tabular-nums">{{c.amount}}</td>
+                  <td style="white-space: nowrap">{{c.at}}</td>
+                  <td><span style="padding: 3px 10px; border-radius: 999px; background: {{c.badgeBg}}; color: {{c.badgeFg}}; font-size: 12px; font-weight: 800; white-space: nowrap">{{c.status}}</span></td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+      </sc-if>
+    </section>
+  </main>
+
+  <sc-if value="{{hasModal}}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{modal.backdrop}}" style="position: fixed; inset: 0; z-index: 60; background: rgba(23, 21, 31, 0.55); display: flex; align-items: center; justify-content: center; padding: 16px">
+      <form role="dialog" aria-modal="true" aria-labelledby="vd-m-title" data-testid="vd-modal" onSubmit="{{modal.submit}}" onKeyDown="{{modal.onKey}}" style="position: relative; background: #FFFFFF; border-radius: 16px; padding: 28px; width: 100%; max-width: 460px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; margin: 0">
+        <button type="button" class="vd-x" onClick="{{modal.close}}" aria-label="Fechar" title="Fechar" style="position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border-radius: 10px; border: 0; background: transparent; color: #3D3A4A; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+        <h2 id="vd-m-title" style="margin: 0; padding-right: 32px; font-size: 20px; font-weight: 800">{{modal.title}}</h2>
+        <p style="margin: 0; color: #5E5A6B">{{modal.text}}</p>
+        <div>
+          <label for="vd-m-note" style="display: block; font-weight: 700; font-size: 14px; margin-bottom: 4px">{{modal.label}}</label>
+          <input class="vd-in" id="vd-m-note" value="{{modal.note}}" onInput="{{modal.onNote}}" style="width: 100%" maxlength="200">
+        </div>
+        <div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px">
+          <button type="button" class="vd-btn" onClick="{{modal.close}}" style="min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid #D6D3E0; background: #FFFFFF; color: #17151F; font: inherit; font-weight: 600; cursor: pointer">Cancelar</button>
+          <button type="submit" class="vd-btn" data-testid="vd-modal-ok" disabled="{{modal.busy}}" style="min-height: 44px; padding: 0 18px; border-radius: 10px; border: 0; background: {{modal.okBg}}; color: #FFFFFF; font: inherit; font-weight: 700; cursor: pointer">{{modal.ok}}</button>
+        </div>
+      </form>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"route":{"editor":null},"onLogout":{"editor":null},"$preview":{"width":1280,"height":1200}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { cfg: null, data: null, error: '', priceInput: '', open: false, cfgBusy: false, cfgNote: '', cfgOk: true, modal: null };
+  }
+  componentDidMount() { this.load(); }
+  load() {
+    Promise.all([api.salesConfig(), api.listSales()])
+      .then(([cfg, data]) => this.setState({ cfg, data, open: cfg.open, priceInput: cfg.price ? (cfg.price / 100).toFixed(2).replace('.', ',') : '' }))
+      .catch((e) => this.setState({ error: e.message }));
+  }
+  renderVals() {
+    const S = this.state;
+    const cfg = S.cfg || {}, data = S.data || { licencas: [], pendentes: [], cobrancas: [] };
+    const day = (iso) => (iso ? api.fmt.card(iso) : '—');
+    const KIND = { pagamento: 'Pagamento', cortesia: 'Sem cobrança', atendimento: 'Entregue pela equipe', legado: 'Anterior à cobrança' };
+    const CH = { pendente: ['Aguardando', '#FFF1D6', '#6B3A00'], aprovada: ['Paga', '#E6F4EC', '#1F7A4D'], expirada: ['Expirou', '#EEEDF3', '#3D3A4A'], estornada: ['Estornada', '#FDECEA', '#8C1D13'], cancelada: ['Cancelada', '#EEEDF3', '#3D3A4A'], recusada: ['Recusada', '#FDECEA', '#8C1D13'], divergente: ['Divergente', '#FDECEA', '#8C1D13'] };
+    const prov = cfg.provider || {};
+    const openModal = (m) => this.setState({ modal: Object.assign({ note: '', busy: false }, m) });
+    const lic = data.licencas.map((l) => {
+      const active = l.status === 'ativa';
+      return {
+        title: l.title, event: l.eventDate ? 'Evento em ' + api.fmt.day(l.eventDate) : '', ownerName: l.ownerName || '—', ownerEmail: l.ownerEmail,
+        kind: KIND[l.kind] || l.kind, by: l.kind === 'cortesia' || l.kind === 'atendimento' ? 'por ' + (l.by || '—') : '',
+        amount: l.amountLabel || '—', at: day(l.at),
+        status: active ? 'Ativa' : 'Suspensa', badgeBg: active ? '#E6F4EC' : '#FDECEA', badgeFg: active ? '#1F7A4D' : '#8C1D13', reason: active ? '' : l.reason,
+        active: active && l.exists, suspended: !active && l.exists,
+        suspend: () => openModal({ kind: 'suspend', id: l.inviteId, title: 'Suspender a liberação?', text: '“' + l.title + '” sai do ar: o link deixa de abrir e o convite não recebe respostas. Dá para reativar depois.', label: 'Motivo (aparece só aqui)', ok: 'Suspender', okBg: '#B42318' }),
+        reactivate: () => { api.reactivateLicense(l.inviteId).then(() => this.load()).catch((e) => this.setState({ error: e.message })); }
+      };
+    });
+    const pend = data.pendentes.map((p) => ({
+      title: p.title, ownerName: p.ownerName, ownerEmail: p.ownerEmail, event: p.eventDate ? api.fmt.day(p.eventDate) : 'Sem data', updated: day(p.updatedAt),
+      grant: () => openModal({ kind: 'grant', id: p.inviteId, title: 'Liberar sem cobrança?', text: '“' + p.title + '” de ' + p.ownerName + ' fica liberado como se tivesse sido pago (cortesia, parceria ou pagamento combinado fora do site).', label: 'Anotação (opcional)', ok: 'Liberar', okBg: '#5B3FD6' })
+    }));
+    const ch = data.cobrancas.map((c) => {
+      const b = CH[c.status] || [c.status, '#EEEDF3', '#3D3A4A'];
+      return { title: c.title, ownerName: c.ownerName, method: c.method === 'pix' ? 'Pix' : 'Cartão', amount: c.amountLabel, at: day(c.createdAt), status: b[0] + (c.simulated ? ' (teste)' : ''), badgeBg: b[1], badgeFg: b[2] };
+    });
+    const M = S.modal;
+    const closeModal = () => this.setState({ modal: null });
+    return {
+      logout: () => { if (this.props.onLogout) this.props.onLogout(); },
+      hasError: !!S.error, error: S.error,
+      cfgOpen: !!S.open,
+      openHint: S.open ? 'Aberto: qualquer pessoa cria conta e monta convites em /criar.' : 'Fechado: a página /criar mostra "em breve" e ninguém se cadastra.',
+      onOpen: (e) => this.setState({ open: !!e.target.checked, cfgNote: '' }),
+      priceInput: S.priceInput,
+      onPrice: (e) => this.setState({ priceInput: e.target.value, cfgNote: '' }),
+      cfgBusy: S.cfgBusy, saveLabel: S.cfgBusy ? 'Salvando…' : 'Salvar',
+      hasCfgNote: !!S.cfgNote, cfgNote: S.cfgNote, cfgNoteColor: S.cfgOk ? '#1F7A4D' : '#B42318',
+      saveCfg: () => {
+        const raw = String(this.state.priceInput || '').replace(/[^\d,.]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.');
+        const body = { open: !!this.state.open };
+        if (raw) body.price = Math.round(parseFloat(raw) * 100);
+        this.setState({ cfgBusy: true, cfgNote: '' });
+        api.saveSalesConfig(body)
+          .then((c) => { this.setState({ cfg: c, cfgBusy: false, cfgOk: true, cfgNote: 'Salvo. ' + (c.open ? 'Cadastro aberto' : 'Cadastro fechado') + (c.price ? ', ' + c.priceLabel + ' por convite.' : '.') }); return api.me(); })
+          .catch((e) => this.setState({ cfgBusy: false, cfgOk: false, cfgNote: e.message }));
+      },
+      payDot: prov.ready ? (prov.simulated ? '#E0A100' : '#1F7A4D') : '#B42318',
+      payText: prov.ready ? (prov.simulated ? 'simulado (só neste computador, para testes).' : prov.label) : 'Mercado Pago ainda não configurado. Enquanto isso, libere os convites aqui, sem cobrança.',
+      mailDot: cfg.email === 'resend' ? '#1F7A4D' : (cfg.email === 'local' ? '#E0A100' : '#B42318'),
+      mailText: cfg.email === 'resend' ? 'configurados.' : (cfg.email === 'local' ? 'só neste computador (gravados em .data/outbox.json).' : 'não configurados. No Vercel, crie as variáveis RESEND_API_KEY e EMAIL_FROM.'),
+      pend, pendCount: pend.length, hasPend: pend.length > 0, noPend: !!S.data && pend.length === 0,
+      lic, licCount: lic.length, hasLic: lic.length > 0, noLic: !!S.data && lic.length === 0,
+      ch, chCount: ch.length, hasCh: ch.length > 0, noCh: !!S.data && ch.length === 0,
+      hasModal: !!M,
+      modal: M ? {
+        title: M.title, text: M.text, label: M.label, ok: M.busy ? 'Aguarde…' : M.ok, okBg: M.okBg, note: M.note, busy: M.busy,
+        onNote: (e) => this.setState({ modal: Object.assign({}, this.state.modal, { note: e.target.value }) }),
+        close: closeModal,
+        onKey: (e) => { if (e.key === 'Escape') closeModal(); },
+        backdrop: (e) => { if (e.target === e.currentTarget) closeModal(); },
+        submit: (e) => {
+          if (e && e.preventDefault) e.preventDefault();
+          const m = this.state.modal;
+          this.setState({ modal: Object.assign({}, m, { busy: true }) });
+          const p = m.kind === 'grant' ? api.grantLicense(m.id, m.note) : api.suspendLicense(m.id, m.note);
+          p.then(() => { this.setState({ modal: null }); this.load(); })
+            .catch((err) => this.setState({ modal: null, error: err.message }));
+        }
+      } : {}
+    };
+  }
+}
+</script>
+</body>
+</html>

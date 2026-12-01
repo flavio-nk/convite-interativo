@@ -864,6 +864,7 @@ def t_robust(pg, browser):
     body = '{"title":"Prazo vencido","status":"publicado","pages":[{"id":"p1","name":"Capa","blocks":[{"id":"r1","type":"rsvp","deadline":"2020-01-01T23:59:00.000Z","maxGuests":1},{"id":"b1","type":"botao","text":"Site","action":"link","dest":"www.exemplo.com.br"}]}]}'
     st, inv = pg.evaluate(call, ['POST', '/api/invites', body])
     iid = inv['id']
+    pg.evaluate(call, ['PUT', '/api/invites?action=publish&id=' + iid, '{"on":true}'])
     ctx = browser.new_context(); g = ctx.new_page()
     g.goto(BASE + '#/c/' + iid); g.wait_for_timeout(1500)
     st, d = g.evaluate(call, ['POST', '/api/rsvp?invite=' + iid, '{"name":"Atrasado","go":true}'])
@@ -1061,7 +1062,8 @@ def t_security(pg, browser):
     for nm, un in [('Ana Seg', 'ana.seg'), ('Beto Seg', 'beto.seg')]:
         pg.evaluate(J, ['POST', '/api/users', _json.dumps({'name': nm, 'email': un + '@exemplo.com', 'username': un, 'password': 'Segura#2026'})])
     ap = login_as(browser, 'ana.seg', 'Segura#2026')
-    st, inv = ap.evaluate(J, ['POST', '/api/invites', '{"title":"Convite da Ana","status":"publicado"}'])
+    st, inv = ap.evaluate(J, ['POST', '/api/invites', '{"title":"Convite da Ana"}'])
+    ap.evaluate(J, ['PUT', '/api/invites?action=publish&id=' + inv['id'], '{"on":true}'])
     st, deleted = ap.evaluate(J, ['DELETE', '/api/invites?id=' + inv['id'], None])
     bp = login_as(browser, 'beto.seg', 'Segura#2026')
     st, _ = bp.evaluate(J, ['PUT', '/api/invites?id=' + inv['id'], _json.dumps(dict(deleted['invite'], title='Sequestrado', __rsvps={}, __guests={}))])
@@ -1248,8 +1250,7 @@ def t_savedate(pg):
     ok('Mapa: confirmação do link no editor', 'Instagram' in (pg.inner_text('[data-testid="place-url-ok"]') if count(pg, '[data-testid="place-url-ok"]') else ''))
     inv = pg.evaluate("(id) => fetch('/api/invites?id=' + id).then(r => r.json())", iid)
     ok('Save the Date: foto de fundo da capa com véu de 40%', inv['pages'][0]['bg']['dim'] == 40 and inv['pages'][0]['bg']['url'], inv['pages'][0].get('bg'))
-    inv['status'] = 'publicado'
-    pg.evaluate("([id, inv]) => fetch('/api/invites?id=' + id, {method: 'PUT', headers: {'content-type': 'application/json'}, body: JSON.stringify(inv)})", [iid, inv])
+    pg.evaluate("(id) => fetch('/api/invites?action=publish&id=' + id, {method: 'PUT', headers: {'content-type': 'application/json'}, body: '{\"on\":true}'})", iid)
     ctx = pg.context.browser.new_context(viewport={'width': 390, 'height': 844}); g = ctx.new_page()
     g.goto(BASE + '#/c/' + iid); g.wait_for_timeout(2000)
     g.click('[aria-label="Toque para abrir o convite"]'); g.wait_for_timeout(3000)
@@ -1365,19 +1366,22 @@ def t_client(pg, browser):
     ok('Acesso: senha fácil recusada pelo servidor', 'fácil demais' in text(cp))
     cp.fill('#novasenha', 'carlaFesta2026'); cp.fill('#confirma', 'carlaFesta2026'); cp.click('button:has-text("Criar senha e entrar")'); cp.wait_for_timeout(1500)
     ok('Acesso: cria a senha e entra direto nos convites', count(cp, 'h1:has-text("Olá, Carla")') == 1 and count(cp, 'article[data-invite]') == 1, text(cp)[:300])
-    ok('Cliente: sem "Novo convite"', count(cp, 'a:has-text("Novo convite")') == 0)
+    ok('Cliente: com "Novo convite" (cria convites, que precisam de liberação)', count(cp, 'a:has-text("Novo convite")') >= 1)
     ok('Cliente: menu do topo sem Temas e sem Usuários', count(cp, 'nav a:has-text("Temas")') == 0 and count(cp, 'nav a:has-text("Usuários")') == 0 and count(cp, 'nav a:has-text("Meus convites")') == 1)
     open_menu(cp, 'Festa da Carla')
     menu = cp.inner_text('[role=menu]') if count(cp, '[role=menu]') else ''
-    ok('Cliente: menu do cartão sem Duplicar, Excluir e Transferir', 'Editar' in menu and 'Convidados e respostas' in menu and 'Duplicar' not in menu and 'Excluir' not in menu and 'Transferir' not in menu, menu)
-    for r in ['Novo', 'CriarTema', 'Temas', 'Usuarios']:
+    ok('Cliente: menu do cartão liberado sem Excluir e Transferir', 'Editar' in menu and 'Convidados e respostas' in menu and 'Duplicar' in menu and 'Excluir' not in menu and 'Transferir' not in menu, menu)
+    for r in ['CriarTema', 'Temas', 'Usuarios']:
         go(cp, r, 1000)
         ok('Cliente: endereço ' + r + ' volta para os convites', count(cp, 'h1:has-text("Olá, Carla")') == 1, text(cp)[:120])
     iid = inv['id']
-    st, _ = cp.evaluate(J, ['POST', '/api/invites', '{"title":"novo"}'])
-    ok('Cliente: API não cria convite', st == 403, st)
+    st, nv = cp.evaluate(J, ['POST', '/api/invites', '{"title":"novo","status":"publicado"}'])
+    st2, _ = cp.evaluate(J, ['PUT', '/api/invites?action=publish&id=' + nv['id'], '{"on":true}'])
+    ok('Cliente: cria convite, que nasce sem liberação', st == 201 and nv['status'] == 'rascunho' and st2 == 402, [st, st2])
+    st, _ = cp.evaluate(J, ['DELETE', '/api/invites?id=' + nv['id'], None])
+    ok('Cliente: exclui convite em preparo', st == 200, st)
     st, _ = cp.evaluate(J, ['DELETE', '/api/invites?id=' + iid, None])
-    ok('Cliente: API não exclui convite', st == 403, st)
+    ok('Cliente: API não exclui convite liberado (entregue pela equipe)', st == 403, st)
     st, _ = cp.evaluate(J, ['POST', '/api/themes', '{"name":"x","bg":"#111111","fg":"#EEEEEE","accent":"#C9A227"}'])
     ok('Cliente: API não cria tema', st == 403, st)
     st, _ = cp.evaluate(J, ['PUT', '/api/invites?action=transfer&id=' + iid, '{"ownerId":"admin"}'])
@@ -1626,7 +1630,11 @@ def api_invite(pg, theme, pages, opening=None, title='Ana & Pedro'):
     base.update(theme)
     body = dict(title='Design ' + base['anim'] + ' ' + base['layout'], kicker='Casamento', coverTitle=title, status='publicado', theme=base, themeBase=base,
                 eventDate='2027-04-17T19:00:00.000Z', opening=opening or {'headline': 'Você recebeu um convite'}, pages=pages)
-    return pg.evaluate("(b) => fetch('/api/invites', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(b)}).then(r => r.json())", body)
+    inv = pg.evaluate("(b) => fetch('/api/invites', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(b)}).then(r => r.json())", body)
+    # publicar é uma ação própria do servidor (salvar com "publicado" não publica)
+    pg.evaluate("(id) => fetch('/api/invites?action=publish&id=' + id, {method:'PUT', headers:{'Content-Type':'application/json'}, body: '{\"on\":true}'})", inv['id'])
+    inv['status'] = 'publicado'
+    return inv
 
 
 def t_design(pg, browser):
@@ -1922,7 +1930,13 @@ def t_login_extras(browser):
     ctx = browser.new_context(viewport={'width': 1280, 'height': 900}); lp = ctx.new_page()
     lp.goto(BASE + '#/Main'); lp.wait_for_timeout(900)
     lp.click('button:has-text("Esqueci minha senha")'); lp.wait_for_timeout(200)
-    ok('Login: "Esqueci minha senha" orienta a pedir ao administrador', count(lp, '[data-testid="forgot-help"]') == 1 and 'administrador' in lp.inner_text('[data-testid="forgot-help"]'))
+    # com e-mail disponível (local ou configurado), pede o e-mail e manda o link; sem e-mail, orienta a pedir ao administrador
+    if count(lp, '[data-testid="forgot-mail"]'):
+        lp.fill('#fg-email', 'ninguem@exemplo.com'); lp.click('[data-testid="forgot-send"]'); lp.wait_for_timeout(700)
+        ok('Login: "Esqueci minha senha" envia link por e-mail (sem revelar se a conta existe)', 'Se houver uma conta' in lp.inner_text('[data-testid="forgot-mail"]'))
+    else:
+        ok('Login: "Esqueci minha senha" orienta a pedir ao administrador', count(lp, '[data-testid="forgot-help"]') == 1 and 'administrador' in lp.inner_text('[data-testid="forgot-help"]'))
+    ok('Login: link "Crie seu convite" com a venda aberta', count(lp, '[data-testid="go-signup"]') == 1)
     ctx.close()
 
 
@@ -1942,6 +1956,196 @@ def t_mobile(pg):
     pg.set_viewport_size({'width': 1280, 'height': 900})
 
 
+def outbox_code(email):
+    """Último código de confirmação enviado para o e-mail (servidor local grava em .data/outbox.json)."""
+    import json as _json, re as _re
+    f = os.path.join(HERE, '..', '.data', 'outbox.json')
+    box = _json.load(open(f))
+    for m in reversed(box):
+        if m['to'] == email and _re.search(r'\d{6}', m['subject']):
+            return _re.search(r'\d{6}', m['subject']).group(0)
+    return None
+
+
+def t_autosservico(pg, browser):
+    """Autosserviço: cadastro pelo site, convite sem liberação e cada tentativa de usar sem pagar."""
+    import json as _json, time as _t
+    J = "async ([m, u, b]) => { const r = await fetch(u, {method: m, headers: {'content-type': 'application/json'}, body: b}); let d = null; try { d = await r.json(); } catch (e) {} return [r.status, d]; }"
+    call = lambda page, m, u, b=None: page.evaluate(J, [m, u, _json.dumps(b) if b is not None else None])
+    go(pg, 'Main', 800)
+    # venda fechada: ninguém se cadastra
+    call(pg, 'PUT', '/api/vendas?action=config', {'open': False})
+    anon = browser.new_context(viewport={'width': 390, 'height': 844}).new_page()
+    anon.goto(BASE + '#/Criar'); anon.wait_for_timeout(900)
+    ok('Venda: /criar fechado mostra "em breve"', count(anon, '[data-testid="criar-fechado"]') == 1 and count(anon, '[data-testid="criar-comecar"]') == 0)
+    st, d = call(anon, 'POST', '/api/auth?action=signup', {'name': 'X', 'email': 'x@exemplo.com', 'password': 'boa-senha-9', 'terms': True})
+    ok('Venda: cadastro recusado com a venda fechada', st == 403, [st, d])
+    st, d = call(pg, 'PUT', '/api/vendas?action=config', {'open': True})
+    ok('Venda: abrir sem preço é recusado', st == 400, [st, d])
+    st, d = call(pg, 'PUT', '/api/vendas?action=config', {'open': True, 'price': 4990})
+    ok('Venda: preço e abertura salvos', st == 200 and d['open'] and d['priceLabel'] == 'R$ 49,90', [st, d])
+    st, d = call(anon, 'PUT', '/api/vendas?action=config', {'open': True, 'price': 100})
+    ok('Venda: só administrador muda o preço', st in (401, 403), st)
+    # cadastro (API) de um cliente
+    c = browser.new_context(viewport={'width': 1280, 'height': 900}).new_page(); c.set_default_timeout(6000)
+    c.on('pageerror', lambda e: errors.append('[cliente site] %s' % e))
+    c.goto(BASE + '#/Criar'); c.wait_for_timeout(700)
+    st, d = call(c, 'POST', '/api/auth?action=signup', {'name': 'Bia Teste', 'email': 'bia@exemplo.com', 'password': 'boa-senha-9', 'terms': False})
+    ok('Cadastro: exige aceite dos termos', st == 400, [st, d])
+    st, d = call(c, 'POST', '/api/auth?action=signup', {'name': 'Bia Teste', 'email': 'bia@exemplo.com', 'password': 'boa-senha-9', 'terms': True, 'website': 'http://spam'})
+    ok('Cadastro: campo escondido (robô) recusado', st == 400, [st, d])
+    st, d = call(c, 'POST', '/api/auth?action=signup', {'name': 'Bia Teste', 'email': 'bia@exemplo.com', 'password': 'boa-senha-9', 'terms': True})
+    ok('Cadastro: conta de cliente criada e já logada', st == 201 and d['user']['role'] == 'cliente' and d['user']['self'] and not d['user']['emailVerified'], [st, d])
+    st, d = call(c, 'POST', '/api/auth?action=signup', {'name': 'Bia 2', 'email': 'BIA@exemplo.com', 'password': 'boa-senha-9', 'terms': True})
+    ok('Cadastro: e-mail repetido recusado', st == 409, [st, d])
+    st, d = call(c, 'GET', '/api/themes')
+    ok('Cadastro: conta do site vê só os temas prontos', st == 200 and d == [], [st, d])
+    # convite sem liberação
+    st, inv = call(c, 'POST', '/api/invites', {'title': 'Festa da Bia', 'status': 'publicado', 'eventDate': '2027-05-10T22:00:00.000Z', 'pages': [{'id': 'p1', 'name': 'Capa', 'blocks': [{'id': 'b1', 'type': 'rsvp', 'text': 'Confirme'}]}]})
+    iid = inv['id']
+    ok('Burla: criar já "publicado" vira rascunho', st == 201 and inv['status'] == 'rascunho', [st, inv.get('status')])
+    st, d = call(c, 'PUT', '/api/invites?id=' + iid, dict(inv, status='publicado'))
+    ok('Burla: salvar com "publicado" não publica', st == 200 and d['status'] == 'rascunho', [st, d.get('status')])
+    st, d = call(c, 'PUT', '/api/invites?id=' + iid, dict(inv, licenca={'status': 'ativa'}, access={'liberado': True}))
+    st2, d2 = call(anon, 'GET', '/api/invites?id=' + iid)
+    ok('Burla: campos de liberação enviados pelo navegador são ignorados', st == 200 and st2 == 404, [st, st2])
+    st, d = call(c, 'PUT', '/api/invites?action=publish&id=' + iid, {'on': True})
+    ok('Burla: publicar sem liberação recusado (402)', st == 402, [st, d])
+    st, d = call(c, 'PUT', '/api/invites?action=slug&id=' + iid, {'slug': 'festa-da-bia'})
+    ok('Burla: link curto sem liberação recusado', st == 402, [st, d])
+    st, d = call(c, 'POST', '/api/guests?invite=' + iid, {'items': [{'name': 'Tio Zé'}]})
+    ok('Burla: convites individuais sem liberação recusados', st == 402, [st, d])
+    st, d = call(c, 'POST', '/api/rsvp?invite=' + iid, {'name': 'Eu mesma', 'go': True})
+    ok('Burla: dono não registra respostas sem liberação', st == 402, [st, d])
+    st, d = call(anon, 'POST', '/api/rsvp?invite=' + iid, {'name': 'Convidado', 'go': True})
+    ok('Burla: convidado não responde convite sem liberação', st == 404, [st, d])
+    st, d = call(c, 'GET', '/api/invites?id=' + iid)
+    ok('Prévia: o dono vê o convite com a marca de prévia', st == 200 and d['preview'] and d['access']['needs'] and not d['access']['liberado'], [st, d.get('access')])
+    c.goto(BASE + '#/c/' + iid); c.wait_for_timeout(1500)
+    ok('Prévia: faixa "Prévia" no convite aberto pelo dono', count(c, '[data-testid="faixa-previa"]') == 1)
+    # pagamento: preço do servidor, e-mail confirmado antes, aviso falso não libera
+    st, d = call(c, 'POST', '/api/vendas?action=charge&invite=' + iid, {'method': 'pix'})
+    ok('Pagamento: exige e-mail confirmado', st == 403 and 'e-mail' in d['error'], [st, d])
+    st, d = call(c, 'POST', '/api/auth?action=verify', {'code': '000000'})
+    ok('Código: errado recusado', st == 400, [st, d])
+    code = outbox_code('bia@exemplo.com')
+    st, d = call(c, 'POST', '/api/auth?action=verify', {'code': code})
+    ok('Código: certo confirma o e-mail', st == 200 and d['verified'], [st, d])
+    st, d = call(anon, 'POST', '/api/vendas?action=webhook&provider=mercadopago', {'type': 'payment', 'data': {'id': '123'}, 'status': 'approved', 'external_reference': iid})
+    st2, _ = call(anon, 'GET', '/api/invites?id=' + iid)
+    ok('Burla: aviso de pagamento falso não libera', st2 == 404, [st, st2])
+    st, d = call(c, 'POST', '/api/vendas?action=charge&invite=' + iid, {'method': 'pix', 'amount': 1, 'price': 1})
+    ok('Pagamento: valor vem do servidor (ignora o enviado)', st == 201 and d['charge']['amount'] == 4990 and d['charge']['pix'], [st, d])
+    st, d = call(c, 'GET', '/api/vendas?action=status&invite=' + iid)
+    ok('Pagamento: cobrança pendente, convite ainda bloqueado', d['charge']['status'] == 'pendente' and not d['access']['liberado'], d)
+    st, d = call(c, 'POST', '/api/vendas?action=check&invite=' + iid)
+    ok('Pagamento: "Já paguei" só consulta (não libera sozinho)', st == 200 and not d['access']['liberado'], [st, d])
+    other = browser.new_context().new_page(); other.goto(BASE + '#/Criar'); other.wait_for_timeout(500)
+    call(other, 'POST', '/api/auth?action=signup', {'name': 'Outra Pessoa', 'email': 'outra@exemplo.com', 'password': 'boa-senha-9', 'terms': True})
+    st, d = call(other, 'POST', '/api/vendas?action=simulate&invite=' + iid, {'result': 'aprovar'})
+    ok('Burla: outra conta não mexe na cobrança alheia', st == 404, [st, d])
+    st, d = call(c, 'POST', '/api/vendas?action=simulate&invite=' + iid, {'result': 'aprovar'})
+    ok('Pagamento aprovado (simulado): convite liberado', st == 200 and d['access']['liberado'], [st, d])
+    st, d = call(anon, 'GET', '/api/invites?id=' + iid)
+    ok('Liberado: convite vai ao ar sozinho', st == 200 and d['status'] == 'publicado' and 'access' not in d, [st, d.get('status') if isinstance(d, dict) else d])
+    st, d = call(anon, 'POST', '/api/rsvp?invite=' + iid, {'name': 'Convidado', 'go': True})
+    ok('Liberado: convidado responde', st == 200, [st, d])
+    st, d = call(c, 'PUT', '/api/invites?action=slug&id=' + iid, {'slug': 'festa-da-bia'})
+    ok('Liberado: link curto liberado', st == 200, [st, d])
+    st, d = call(c, 'POST', '/api/guests?invite=' + iid, {'items': [{'name': 'Tio Zé'}]})
+    ok('Liberado: convites individuais liberados', st == 201, [st, d])
+    import json as _j2
+    box = _j2.load(open(os.path.join(HERE, '..', '.data', 'outbox.json')))
+    ok('Liberado: recibo enviado por e-mail', any(m['to'] == 'bia@exemplo.com' and 'Recibo' in m['subject'] for m in box))
+    # regras do convite liberado
+    st, cur = call(c, 'GET', '/api/invites?id=' + iid)
+    base = {k: v for k, v in cur.items() if k not in ('access', 'preview', 'ready')}
+    st, d = call(c, 'PUT', '/api/invites?id=' + iid, dict(base, eventDate='2027-06-10T22:00:00.000Z'))
+    ok('Data: uma troca depois das respostas (adiamento)', st == 200, [st, d])
+    st, d = call(c, 'PUT', '/api/invites?id=' + iid, dict(base, eventDate='2027-07-10T22:00:00.000Z'))
+    ok('Data: segunda troca recusada', st == 403 and 'uma vez' in d['error'], [st, d])
+    st, d = call(c, 'PUT', '/api/invites?id=' + iid, dict(base, eventDate=None))
+    ok('Data: convite liberado não fica sem data', st == 403, [st, d])
+    st, d = call(c, 'DELETE', '/api/invites?id=' + iid)
+    ok('Cliente não exclui convite liberado', st == 403, [st, d])
+    st, dup = call(c, 'POST', '/api/invites', dict(base, title='Cópia da festa'))
+    st2, d2 = call(c, 'PUT', '/api/invites?action=publish&id=' + dup['id'], {'on': True})
+    ok('Burla: cópia de convite liberado nasce sem liberação', st == 201 and st2 == 402, [st, st2])
+    # limite de convites em preparo
+    codes = [call(c, 'POST', '/api/invites', {'title': 'Rascunho %d' % i})[0] for i in range(3)]
+    ok('Limite: até 3 convites em preparo', codes[:2] == [201, 201] and codes[2] == 403, codes)
+    # estorno: sai do ar
+    st, d = call(c, 'POST', '/api/vendas?action=simulate&invite=' + iid, {'result': 'estornar'})
+    st2, _ = call(anon, 'GET', '/api/invites?id=' + iid)
+    st3, _ = call(anon, 'POST', '/api/rsvp?invite=' + iid, {'name': 'Depois', 'go': True})
+    ok('Estorno: liberação suspensa, link e respostas fora do ar', st == 200 and d['access']['suspenso'] and st2 == 404 and st3 == 404, [st, st2, st3])
+    # painel do administrador: liberar sem cobrança, suspender, reativar
+    st, d = call(pg, 'GET', '/api/vendas')
+    ok('Vendas: painel lista liberações, cobranças e pendentes', st == 200 and any(l['inviteId'] == iid for l in d['licencas']) and any(x['inviteId'] == dup['id'] for x in d['pendentes']) and d['cobrancas'], [st, list(d.keys()) if isinstance(d, dict) else d])
+    st, d = call(c, 'GET', '/api/vendas')
+    ok('Vendas: cliente não vê o painel', st == 403, st)
+    st, d = call(pg, 'POST', '/api/vendas?action=grant&invite=' + dup['id'], {'note': 'cortesia'})
+    st2, _ = call(c, 'PUT', '/api/invites?action=publish&id=' + dup['id'], {'on': True})
+    st3, _ = call(anon, 'GET', '/api/invites?id=' + dup['id'])
+    ok('Vendas: liberar sem cobrança permite publicar', st == 200 and st2 == 200 and st3 == 200, [st, st2, st3])
+    call(pg, 'POST', '/api/vendas?action=suspend&invite=' + dup['id'], {'reason': 'teste'})
+    st, _ = call(anon, 'GET', '/api/invites?id=' + dup['id'])
+    call(pg, 'POST', '/api/vendas?action=reactivate&invite=' + dup['id'])
+    st2, _ = call(anon, 'GET', '/api/invites?id=' + dup['id'])
+    ok('Vendas: suspender tira do ar; reativar volta', st == 404 and st2 == 200, [st, st2])
+    # esqueci minha senha por e-mail
+    st, d = call(anon, 'POST', '/api/auth?action=forgot', {'email': 'ninguem@exemplo.com'})
+    st2, d2 = call(anon, 'POST', '/api/auth?action=forgot', {'email': 'bia@exemplo.com'})
+    box = _j2.load(open(os.path.join(HERE, '..', '.data', 'outbox.json')))
+    ok('Esqueci a senha: mesma resposta com ou sem conta, link só para quem tem', st == 200 and st2 == 200 and any(m['to'] == 'bia@exemplo.com' and '#/Acesso/' in m['text'] for m in box) and not any(m['to'] == 'ninguem@exemplo.com' for m in box))
+    for x in (anon, c, other):
+        x.context.close()
+
+
+def t_autosservico_ui(browser):
+    """Caminho do cliente na tela: /criar › evento › visual › conta › código › editor › liberar › Pix › liberado."""
+    p = browser.new_context(viewport={'width': 390, 'height': 844}).new_page(); p.set_default_timeout(8000)
+    p.on('pageerror', lambda e: errors.append('[autosserviço] %s' % e))
+    p.goto(BASE + 'criar'); p.wait_for_timeout(1200)
+    ok('Site: /criar mostra o preço e "Começar grátis"', 'R$ 49,90' in text(p) and count(p, '[data-testid="criar-comecar"]') == 1)
+    p.click('[data-testid="criar-comecar"]'); p.wait_for_timeout(900)
+    p.click('button.nv-type:has-text("Aniversário")'); p.fill('#nv-names', 'Caio'); p.fill('#nv-day', '2027-08-20'); p.fill('#nv-time', '20:00')
+    p.click('button:has-text("Escolher o visual")'); p.wait_for_timeout(1500)
+    ok('Site: galeria de temas abre sem conta', count(p, '[aria-label^="Tema "]') > 3)
+    p.locator('[aria-label^="Tema "]').first.click(); p.wait_for_timeout(300)
+    p.click('button:has-text("Criar convite")'); p.wait_for_timeout(700)
+    ok('Site: conta pedida ao escolher o visual', count(p, '[data-testid="modal-cadastro"]') == 1)
+    p.fill('#cd-nome', 'Caio Lima'); p.fill('#cd-email', 'caio@exemplo.com'); p.fill('#cd-senha', 'boa-senha-9')
+    p.click('[data-testid="cadastro-enviar"]'); p.wait_for_timeout(500)
+    ok('Site: sem aceitar os termos, não cria a conta', count(p, '[data-testid="cadastro-erro"]') == 1)
+    p.check('#cd-termos'); p.click('[data-testid="cadastro-enviar"]'); p.wait_for_timeout(2500)
+    ok('Site: depois da conta, pede o código do e-mail', 'Confirmar' in p.url and 'Confirme seu e-mail' in text(p), p.url)
+    p.fill('#cf-code', outbox_code('caio@exemplo.com')); p.click('[data-testid="confirmar-enviar"]'); p.wait_for_timeout(1200)
+    p.click('[data-testid="confirmar-continuar"]'); p.wait_for_timeout(1500)
+    try:
+        p.wait_for_function("() => document.body.innerText.toLowerCase().includes('caio')", timeout=8000)
+    except Exception:
+        pass
+    ok('Site: editor abre com o convite do cliente', '#/Editor/' in p.url and 'caio' in text(p).lower(), [p.url, text(p)[:200]])
+    ok('Editor: botão vira "Liberar e enviar"', 'Liberar e enviar' in p.inner_text('[data-testid="publish-btn"]'))
+    p.click('[data-testid="publish-btn"]'); p.wait_for_timeout(500)
+    p.click('button:has-text("Ir para a liberação")'); p.wait_for_timeout(1800)
+    ok('Liberar: revisão, preço e Pix', '#/Liberar/' in p.url and count(p, '[data-testid="lb-preco"]') == 1 and 'Pagar R$ 49,90 com Pix' in text(p), p.url)
+    p.click('[data-testid="lb-pagar"]'); p.wait_for_timeout(1500)
+    ok('Liberar: QR code e copia e cola do Pix', count(p, '[data-testid="pix"] svg path') == 1 and p.input_value('#lb-pix').startswith('000201'))
+    p.click('[data-testid="lb-simular"]'); p.wait_for_timeout(1800)
+    ok('Liberar: tela muda para "Convite liberado!"', count(p, '[data-testid="liberado"]') == 1)
+    p.fill('#lb-slug', 'aniversario-do-caio'); p.click('[data-testid="lb-slug-salvar"]'); p.wait_for_timeout(800)
+    ok('Liberado: link escolhido', 'Link salvo' in text(p))
+    g = browser.new_context(viewport={'width': 390, 'height': 844}).new_page()
+    g.goto(BASE + 'c/aniversario-do-caio'); g.wait_for_timeout(1800)
+    ok('Convidado abre o convite liberado pelo link curto', 'Caio' in text(g))
+    g.context.close()
+    p.goto(BASE + '#/Main'); p.wait_for_timeout(1300)
+    ok('Meus convites: convite liberado "No ar"', 'No ar' in text(p))
+    p.context.close()
+
+
 def main():
   with sync_playwright() as p:
       b = p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
@@ -1953,7 +2157,7 @@ def main():
       for name, fn, arg in [('login', t_login, pg), ('criar', t_create, pg), ('editar', t_edit_persist, pg), ('prévia', t_preview, pg),
                             ('rascunho', t_unpublished_guest, b), ('publicar', t_publish, pg), ('convidado', t_guest, b),
                             ('respostas', t_rsvps, pg), ('painel', t_dashboard, pg), ('desfazer', t_undo, pg),
-                            ('trocar tema', t_change_theme, pg), ('tema próprio', t_custom_theme, pg), ('abertura', lambda: t_opening(pg, b), None), ('fotos', lambda: t_photos(pg, b), None), ('arrastar', lambda: t_dnd(pg, b), None), ('carregamento', lambda: t_loading(pg, b), None), ('faixas', t_tap_margin, b), ('animação', t_open_anim, b), ('personalizado', lambda: t_personal(pg, b), None), ('robustez', lambda: t_robust(pg, b), None), ('usuários', lambda: t_users(pg, b), None), ('cliente', lambda: t_client(pg, b), None), ('pedido', lambda: t_pedido(pg, b), None), ('som sem abertura', lambda: t_sound_pill(pg, b), None), ('menu de páginas', lambda: t_nav(pg, b), None), ('segurança', lambda: t_security(pg, b), None), ('mídia', lambda: t_media_limits(pg, b), None), ('save the date', lambda: t_savedate(pg), None), ('backup', lambda: t_backup(pg, b), None), ('nova experiência', lambda: t_ux(pg, b), None), ('design', lambda: t_design(pg, b), None), ('login extra', t_login_extras, b), ('sair', t_logout, pg), ('celular', t_mobile, pg)]:
+                            ('trocar tema', t_change_theme, pg), ('tema próprio', t_custom_theme, pg), ('abertura', lambda: t_opening(pg, b), None), ('fotos', lambda: t_photos(pg, b), None), ('arrastar', lambda: t_dnd(pg, b), None), ('carregamento', lambda: t_loading(pg, b), None), ('faixas', t_tap_margin, b), ('animação', t_open_anim, b), ('personalizado', lambda: t_personal(pg, b), None), ('robustez', lambda: t_robust(pg, b), None), ('usuários', lambda: t_users(pg, b), None), ('cliente', lambda: t_client(pg, b), None), ('pedido', lambda: t_pedido(pg, b), None), ('som sem abertura', lambda: t_sound_pill(pg, b), None), ('menu de páginas', lambda: t_nav(pg, b), None), ('segurança', lambda: t_security(pg, b), None), ('mídia', lambda: t_media_limits(pg, b), None), ('save the date', lambda: t_savedate(pg), None), ('backup', lambda: t_backup(pg, b), None), ('nova experiência', lambda: t_ux(pg, b), None), ('design', lambda: t_design(pg, b), None), ('autosserviço', lambda: t_autosservico(pg, b), None), ('autosserviço tela', t_autosservico_ui, b), ('login extra', t_login_extras, b), ('sair', t_logout, pg), ('celular', t_mobile, pg)]:
           safe(name, fn, arg)
       b.close()
 

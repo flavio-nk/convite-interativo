@@ -10,7 +10,9 @@ import path from 'node:path';
 import { handleUpload, handleUploadPresigned } from '@vercel/blob/client';
 import { issueSignedToken, presignUrl } from '@vercel/blob';
 import { handler, query, readBody, send, httpError, newId } from './_lib/http.js';
-import { currentUser, requireUser } from './_lib/auth.js';
+import { currentUser, requireUser, isClientUser } from './_lib/auth.js';
+import { hasAnyLicense } from './_lib/licencas.js';
+import { rateLimit } from './_lib/guard.js';
 import { blobToken, blobStoreId, relatedNames } from './_lib/env.js';
 import { useUploadKey } from './_lib/pedidos.js';
 
@@ -34,7 +36,8 @@ const IMAGE_TYPES = TYPES.filter((t) => /^image\//.test(t));
 // Quem pode enviar: usuário logado (qualquer tipo de mídia) ou o formulário de pedido com um código
 // válido (?pedido=…), que só envia fotos.
 async function uploadRules(req, pathname) {
-  if (await currentUser(req)) return { types: TYPES, max: maxFor(pathname) };
+  const user = await currentUser(req);
+  if (user) { await freeLimit(user); return { types: TYPES, max: maxFor(pathname) }; }
   const key = query(req).get('pedido');
   if (key) {
     if (!/\.(jpe?g|png|webp|gif|avif|heic|heif)$/i.test(String(pathname || ''))) throw httpError(415, 'No pedido, envie só fotos (JPG, PNG ou WebP).');
@@ -42,6 +45,14 @@ async function uploadRules(req, pathname) {
     return { types: IMAGE_TYPES, max: MAX_BY_KIND.image };
   }
   throw httpError(401, 'Entre com seu usuário e senha.');
+}
+
+// Conta de cliente que ainda não liberou nenhum convite: até FREE_FILES arquivos por dia
+// (evita usar o armazenamento sem comprar; quem já liberou um convite não tem esse limite).
+const FREE_FILES = 60;
+async function freeLimit(user) {
+  if (!isClientUser(user) || (await hasAnyLicense(user.id))) return;
+  await rateLimit('up:free:' + user.id, FREE_FILES, 24 * 60 * 60, 'Você chegou ao limite de ' + FREE_FILES + ' arquivos por dia enquanto o convite não é liberado.');
 }
 
 export function blobAuth(req) {
@@ -137,6 +148,7 @@ export default handler(async (req, res) => {
   if (req.method !== 'POST') throw httpError(405, 'Método não permitido.');
   const type = String(req.headers['content-type'] || 'application/octet-stream');
   const user = await currentUser(req);
+  if (user) await freeLimit(user);
   if (!user) {
     if (!q.get('pedido')) await requireUser(req);
     if (!/^image\//.test(type) || /svg/i.test(type)) throw httpError(415, 'No pedido, envie só fotos (JPG, PNG ou WebP).');

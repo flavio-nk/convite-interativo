@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Confirme o e-mail</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0;background:#FFFFFF}
+.cf-code{width:100%;box-sizing:border-box;min-height:60px;padding:0 16px;border:1.5px solid #D6D3E0;border-radius:14px;background:#FFFFFF;color:#17151F;font:inherit;font-size:28px;font-weight:700;letter-spacing:.5em;text-align:center}
+.cf-code:focus{outline:2px solid #5B3FD6;outline-offset:1px;border-color:#5B3FD6}
+.cf-btn:focus-visible,.cf-link:focus-visible{outline:2px solid #5B3FD6;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #FFFFFF; color: #17151F; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.5">
+  <header style="max-width: 520px; margin: 0 auto; padding: 8px 16px; min-height: 56px; box-sizing: border-box; display: flex; align-items: center">
+    <a class="cf-link" href="{{backHref}}" style="min-height: 44px; display: inline-flex; align-items: center; gap: 4px; color: #3D3A4A; font-weight: 600; font-size: 14px; text-decoration: none">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+      {{backLabel}}
+    </a>
+  </header>
+  <main style="max-width: 520px; margin: 0 auto; padding: 16px 24px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px">
+    <span aria-hidden="true" style="width: 60px; height: 60px; border-radius: 18px; background: #EFECFB; display: flex; align-items: center; justify-content: center">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#5B3FD6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg>
+    </span>
+    <sc-if value="{{verified}}" hint-placeholder-val="{{ false }}">
+      <div>
+        <h1 style="margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.02em">E-mail confirmado</h1>
+        <p style="margin: 6px 0 0; color: #5E5A6B"><strong style="color: #17151F">{{email}}</strong> está confirmado.</p>
+      </div>
+      <a class="cf-btn" href="{{nextHref}}" data-testid="confirmar-continuar" style="min-height: 52px; border-radius: 12px; background: #5B3FD6; color: #FFFFFF; font-weight: 700; font-size: 16px; display: flex; align-items: center; justify-content: center; text-decoration: none">Continuar</a>
+    </sc-if>
+    <sc-if value="{{pending}}" hint-placeholder-val="{{ true }}">
+      <div>
+        <h1 style="margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.02em">Confirme seu e-mail</h1>
+        <p style="margin: 6px 0 0; color: #5E5A6B">{{intro}}</p>
+      </div>
+      <form onSubmit="{{submit}}" style="display: flex; flex-direction: column; gap: 14px; margin: 0">
+        <div>
+          <label for="cf-code" style="display: block; font-weight: 700; font-size: 14px; margin-bottom: 6px">Código de 6 números</label>
+          <input class="cf-code" id="cf-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" value="{{code}}" onInput="{{onCode}}" aria-describedby="cf-help">
+          <p id="cf-help" style="margin: 8px 0 0; font-size: 13px; color: #5E5A6B">Não chegou? Veja a caixa de spam ou <button type="button" class="cf-link" data-testid="confirmar-reenviar" onClick="{{resend}}" disabled="{{resendBusy}}" style="border: 0; background: transparent; padding: 2px; color: #4A32C4; font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline">{{resendLabel}}</button></p>
+        </div>
+        <sc-if value="{{hasNote}}" hint-placeholder-val="{{ false }}">
+          <p role="status" style="margin: 0; padding: 10px 12px; border-radius: 10px; background: #E3F3EA; color: #1E6B43; font-size: 14px">{{note}}</p>
+        </sc-if>
+        <sc-if value="{{hasError}}" hint-placeholder-val="{{ false }}">
+          <p role="alert" data-testid="confirmar-erro" style="margin: 0; padding: 10px 12px; border-radius: 10px; background: #FDECEA; color: #8C1D13; font-size: 14px">{{error}}</p>
+        </sc-if>
+        <button type="submit" class="cf-btn" data-testid="confirmar-enviar" disabled="{{busy}}" style="min-height: 52px; border-radius: 12px; border: 0; background: #5B3FD6; color: #FFFFFF; font: inherit; font-weight: 700; font-size: 16px; cursor: pointer">{{submitLabel}}</button>
+      </form>
+      <div style="padding: 14px 16px; border-radius: 14px; background: #F4F3F8; display: flex; flex-direction: column; gap: 6px">
+        <a class="cf-link" href="{{nextHref}}" data-testid="confirmar-depois" style="font-weight: 700; font-size: 14px; min-height: 32px; display: inline-flex; align-items: center">{{laterLabel}}</a>
+        <span style="font-size: 13px; color: #5E5A6B">O e-mail precisa estar confirmado para liberar o convite. É por ele que chegam o recibo e o acesso à conta.</span>
+      </div>
+    </sc-if>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"route":{"editor":null},"onLogin":{"editor":null},"$preview":{"width":520,"height":760}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const u = api.user() || {};
+    this.state = { code: '', error: '', note: '', busy: false, resendBusy: false, verified: !!u.emailVerified };
+  }
+  next() {
+    const p = (this.props.route && this.props.route.params) || {};
+    const n = String(p.next || 'Main');
+    // só caminhos internos (nada de endereços de fora)
+    return /^[A-Za-z]+(\/[A-Za-z0-9_-]+)?$/.test(n) ? n : 'Main';
+  }
+  renderVals() {
+    const st = this.state;
+    const u = api.user() || {};
+    const next = this.next();
+    const site = api.site();
+    return {
+      verified: st.verified, pending: !st.verified,
+      email: u.email || '',
+      intro: site.emailReady === false
+        ? 'O envio de e-mails ainda não está disponível. Você pode continuar e confirmar depois.'
+        : 'Enviamos um código de 6 números para ' + (u.email || 'o seu e-mail') + '. Ele vale por 15 minutos.',
+      backHref: '#/' + next, backLabel: /^Liberar/.test(next) ? 'Voltar' : 'Ir para o convite',
+      nextHref: '#/' + next,
+      laterLabel: /^Liberar/.test(next) ? 'Voltar sem confirmar' : 'Confirmar depois e ir para o editor',
+      code: st.code,
+      onCode: (e) => this.setState({ code: String(e.target.value || '').replace(/\D/g, '').slice(0, 6), error: '' }),
+      hasError: !!st.error, error: st.error, hasNote: !!st.note, note: st.note,
+      busy: st.busy, submitLabel: st.busy ? 'Conferindo…' : 'Confirmar',
+      resendBusy: st.resendBusy, resendLabel: st.resendBusy ? 'enviando…' : 'reenvie o código',
+      resend: () => {
+        this.setState({ resendBusy: true, error: '', note: '' });
+        api.sendCode().then((r) => this.setState({ resendBusy: false, note: 'Código enviado para ' + (r.email || u.email) + '.' }))
+          .catch((err) => this.setState({ resendBusy: false, error: err.message }));
+      },
+      submit: (e) => {
+        if (e && e.preventDefault) e.preventDefault();
+        const code = String(st.code || '').replace(/\D/g, '');
+        if (code.length !== 6) { this.setState({ error: 'Digite os 6 números do código.' }); return; }
+        this.setState({ busy: true, error: '', note: '' });
+        api.verifyCode(code)
+          .then(() => (this.props.onLogin ? this.props.onLogin() : api.me()))
+          .then(() => {
+            this.setState({ busy: false, verified: true });
+            // voltando para liberar o convite: segue direto
+            if (/^Liberar/.test(next)) api.navigate(next);
+          })
+          .catch((err) => this.setState({ busy: false, error: err.message }));
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

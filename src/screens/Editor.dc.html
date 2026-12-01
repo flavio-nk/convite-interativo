@@ -1488,6 +1488,10 @@ class Component extends DCLogic {
   applyInvite(inv) {
     const b = this.mk;
     this.loadedAt = Date.now();
+    // liberação (convites de clientes): define "Liberar e enviar" e o modo só leitura do convite encerrado
+    this.access = inv.access || null;
+    this.readOnly = !!(this.access && this.access.needs && this.access.encerrado && !api.isAdmin());
+    this.saved = { eventDate: inv.eventDate || null, title: inv.title || 'Novo convite' };
     const theme = Object.assign({}, this.baseTheme(), inv.theme || {});
     const base = Object.assign({}, theme, inv.themeBase || inv.theme || {});
     const pages = inv.pages && inv.pages.length ? inv.pages : this.newPages(b, { sample: inv.coverTitle || 'Título do evento', starter: inv.theme && inv.theme.starter, setup: inv.setup || null, eventDate: inv.eventDate || null });
@@ -1582,8 +1586,13 @@ class Component extends DCLogic {
     };
   }
 
+  // convite de cliente ainda sem liberação: publicar passa pela tela "Liberar"
+  needsRelease() {
+    return !!(this.access && this.access.needs && !this.access.liberado);
+  }
+
   scheduleSave(delay) {
-    if (!this.inviteId) return;
+    if (!this.inviteId || this.readOnly) return;
     clearTimeout(this.saveTimer);
     this.dirty = true;
     if (this.state.saveState !== 'saving') this.setState({ saveState: 'pending' });
@@ -1596,14 +1605,24 @@ class Component extends DCLogic {
     this.dirty = false;
     const seq = (this.saveSeq = (this.saveSeq || 0) + 1);
     if (!keepalive) this.setState({ saveState: 'saving' });
-    return api.saveInvite(this.inviteId, this.serialize(), { keepalive: !!keepalive })
-      .then(() => { if (!this.unmounted && seq === this.saveSeq && !this.dirty) this.setState({ saveState: 'saved' }); })
+    const sent = this.serialize();
+    return api.saveInvite(this.inviteId, sent, { keepalive: !!keepalive })
+      .then(() => {
+        this.saved = { eventDate: sent.eventDate || null, title: sent.title };
+        if (!this.unmounted && seq === this.saveSeq && !this.dirty) this.setState({ saveState: 'saved' });
+      })
       .catch((err) => {
         if (this.unmounted) return;
         this.dirty = true;
         // convite excluído em outra aba ou sessão expirada (ex.: senha trocada): não adianta tentar de novo
         if (err && err.status === 404) { this.setState({ saveState: 'gone' }); return; }
         if (err && err.status === 401) { this.setState({ saveState: 'auth' }); return; }
+        // regra do convite liberado (ex.: data alterada de novo depois das respostas): volta o que foi recusado
+        if (err && err.status === 403) {
+          const back = this.saved || {};
+          this.setState({ saveState: 'denied', toast: err.message, eventDate: back.eventDate !== undefined ? back.eventDate : this.state.eventDate, title: back.title || this.state.title });
+          return;
+        }
         this.setState({ saveState: 'error' });
         clearTimeout(this.saveTimer);
         this.saveTimer = setTimeout(() => this.doSave(), 4000);
@@ -1612,6 +1631,11 @@ class Component extends DCLogic {
 
   flushSave() {
     if (this.dirty) this.doSave(true);
+  }
+
+  // salva o que falta e abre a tela de liberação
+  goRelease() {
+    Promise.resolve(this.dirty ? this.doSave() : null).then(() => api.navigate('Liberar/' + this.inviteId));
   }
 
   componentDidUpdate(prevProps, prevState) {
@@ -1707,7 +1731,7 @@ class Component extends DCLogic {
       items.push({ key: 'local', label: 'Local do evento', ok: !noAddr, detail: noAddr ? 'falta o endereço de “' + short(noAddr.b.text || 'local') + '”' : short(maps[0].b.text) + ' · ' + short(maps[0].b.address), fix: go(noAddr || maps[0]), fixLabel: noAddr ? 'Completar' : 'Ver' });
     }
     if (rsvp) items.push({ key: 'prazo', label: 'Prazo para responder', ok: !!dl, detail: dl ? 'até ' + api.fmt.day(dl) : 'sem prazo definido', fix: toEvent('ev-deadline'), fixLabel: dl ? 'Alterar' : 'Definir' });
-    items.push({ key: 'publicado', label: 'Publicar e compartilhar', ok: !!st.published, detail: st.published ? 'no ar' : 'ainda é rascunho', fix: null });
+    items.push({ key: 'publicado', label: this.needsRelease() ? 'Liberar e compartilhar' : 'Publicar e compartilhar', ok: !!st.published && !this.needsRelease(), detail: st.published && !this.needsRelease() ? 'no ar' : (this.needsRelease() ? 'o link funciona depois da liberação' : 'ainda é rascunho'), fix: null });
     const fotos = all.filter((o) => o.b.type === 'foto' && !this.mediaUrl(o.b));
     const warns = [];
     const gals = all.filter((o) => o.b.type === 'galeria' && !(o.b.items || []).some((it) => it && it.url));
@@ -2892,7 +2916,7 @@ class Component extends DCLogic {
     const pend = rdy.total - rdy.done;
     const allOk = rdy.items.filter((i) => i.key !== 'publicado').every((i) => i.ok);
     const rd = {
-      label: st.published ? (allOk ? 'No ar' : 'No ar · ' + (pend === 1 ? '1 pendência' : pend + ' pendências')) : 'Pronto para publicar: ' + rdy.done + ' de ' + rdy.total,
+      label: st.published && !this.needsRelease() ? (allOk ? 'No ar' : 'No ar · ' + (pend === 1 ? '1 pendência' : pend + ' pendências')) : (this.needsRelease() ? 'Pronto para liberar: ' : 'Pronto para publicar: ') + rdy.done + ' de ' + rdy.total,
       aria: 'O que falta: ' + rdy.done + ' de ' + rdy.total + ' itens prontos. Ver lista',
       bars: rdy.items.map((i) => ({ c: i.ok ? '#1E8A4C' : '#E7C68A' })),
       bg: allOk ? '#E3F3EA' : '#FFF8EA', fg: allOk ? '#1E6B43' : '#6B3E00', ring: allOk ? '#A8D8BC' : '#F3D9A8',
@@ -2913,16 +2937,24 @@ class Component extends DCLogic {
       step: st.pub === 'share' ? 'COMPARTILHAR' : (st.published ? 'REVISÃO' : 'PASSO 1 DE 2 · REVISÃO'),
       title: st.pub === 'share' ? (st.justPublished ? 'Convite publicado!' : 'Compartilhar o convite') : (allOk ? 'Tudo pronto para publicar' : (rv.filter((x) => x.icon === '!').length === 1 ? 'Quase lá: 1 ponto para olhar' : 'Quase lá: ' + rv.filter((x) => x.icon === '!').length + ' pontos para olhar')),
       items: rv,
-      publishLabel: st.published ? 'Ir para compartilhar' : (allOk ? 'Publicar' : 'Publicar mesmo assim'),
+      publishLabel: this.needsRelease() ? 'Ir para a liberação' : (st.published ? 'Ir para compartilhar' : (allOk ? 'Publicar' : 'Publicar mesmo assim')),
       shareIntro: st.published ? 'Seu convite está no ar. Agora é só mandar para os convidados.' : 'Publique o convite para o link funcionar.',
       close: () => this.setState({ pub: null, justPublished: false }),
       onKey: (e) => { if (e.key === 'Escape') this.setState({ pub: null, justPublished: false }); },
       publish: () => {
+        if (this.needsRelease()) { this.goRelease(); return; }
         if (st.published) { this.setState({ pub: 'share' }); return; }
-        this.setState({ published: true, pub: 'share', justPublished: true });
-        setTimeout(() => this.doSave(), 0);
+        // pôr no ar é uma ação do servidor (confere a liberação)
+        Promise.resolve(this.dirty ? this.doSave() : null)
+          .then(() => api.publishInvite(this.inviteId, true))
+          .then(() => this.setState({ published: true, pub: 'share', justPublished: true }))
+          .catch((e) => this.setState({ toast: e.message }));
       },
-      unpublish: () => this.setState({ published: false, pub: null, justPublished: false, toast: 'O convite saiu do ar: o link fica indisponível até você publicar de novo.' }),
+      unpublish: () => {
+        api.publishInvite(this.inviteId, false)
+          .then(() => this.setState({ published: false, pub: null, justPublished: false, toast: 'O convite saiu do ar: o link fica indisponível até você publicar de novo.' }))
+          .catch((e) => this.setState({ toast: e.message }));
+      },
       invite: { id: this.inviteId, title: st.title, coverTitle: covT, kicker: st.kicker, slug: st.slug, status: st.published ? 'publicado' : 'rascunho', theme: st.theme, deadline: firstRsvp ? firstRsvp.deadline || null : null },
       onSlug: (slug) => this.setState({ slug }),
       guests: () => { if (!this.inviteId) return; Promise.resolve(this.dirty ? this.doSave() : null).then(() => api.navigate('Respostas/' + this.inviteId)); }
@@ -2975,7 +3007,7 @@ class Component extends DCLogic {
       cantUndo: !(this.undoStack && this.undoStack.length), cantRedo: !(this.redoStack && this.redoStack.length),
       previewBtnLabel: narrow ? 'Ver' : 'Ver como convidado',
       openPublish: () => this.setState({ pub: st.published ? 'share' : 'review', justPublished: false, addOpen: false, layoutOpen: false }),
-      saveColor: st.saveState === 'error' || st.saveState === 'gone' || st.saveState === 'auth' ? '#B42318' : (st.saveState === 'saved' ? '#1E6B43' : '#5E5A6B'),
+      saveColor: st.saveState === 'error' || st.saveState === 'gone' || st.saveState === 'auth' || st.saveState === 'denied' ? '#B42318' : (st.saveState === 'saved' ? '#1E6B43' : '#5E5A6B'),
       addOpen: !!st.addOpen, addOpenAttr: st.addOpen ? 'true' : 'false',
       toggleAdd: () => this.setState({ addOpen: !st.addOpen, layoutOpen: false }),
       addKey: (e) => { if (e.key === 'Escape') this.setState({ addOpen: false }); },
@@ -3110,7 +3142,7 @@ class Component extends DCLogic {
       ready: st.loaded, notReady: !st.loaded,
       loadMessage: st.loadError || 'Carregando convite…',
       guestHref: this.inviteId ? '#/c/' + this.inviteId + (api.themeHint.encode(st.theme) ? '?t=' + api.themeHint.encode(st.theme) : '') : '#/Main',
-      previewInvite: ser,
+      previewInvite: this.needsRelease() ? Object.assign({}, ser, { previewRibbon: true }) : ser,
       kicker: st.kicker,
       onKicker: (e) => this.setState({ kicker: e.target.value }),
       ev: this.eventVals(st),
@@ -3158,12 +3190,12 @@ class Component extends DCLogic {
       paletteHint: curPal ? 'Paleta atual: ' + curPal.label + ' (' + curPal.group + ')' : 'Cores personalizadas · escolha uma paleta ou ajuste abaixo',
       title: st.title,
       onTitle: (e) => this.setState({ title: e.target.value }),
-      statusLine: (st.published ? 'No ar' : 'Rascunho') + ' · ' + ({ idle: 'tema ' + T.baseName, pending: 'alterações não salvas…', saving: 'salvando…', saved: 'todas as alterações salvas', error: 'erro ao salvar, tentando de novo…', gone: 'este convite foi excluído; as alterações não serão salvas', auth: 'sua sessão expirou; entre de novo para salvar' }[st.saveState] || ''),
+      statusLine: this.readOnly ? 'Encerrado · o convite não recebe mais alterações' : (st.published && !this.needsRelease() ? 'No ar' : 'Rascunho') + ' · ' + ({ idle: 'tema ' + T.baseName, pending: 'alterações não salvas…', saving: 'salvando…', saved: 'todas as alterações salvas', error: 'erro ao salvar, tentando de novo…', gone: 'este convite foi excluído; as alterações não serão salvas', auth: 'sua sessão expirou; entre de novo para salvar', denied: 'alteração não permitida neste convite' }[st.saveState] || ''),
       published: st.published,
-      publishLabel: st.published ? 'Compartilhar' : 'Publicar',
+      publishLabel: this.needsRelease() ? 'Liberar e enviar' : (st.published ? 'Compartilhar' : 'Publicar'),
       publishBg: st.published ? '#ECEAF3' : '#5B3FD6',
       publishFg: st.published ? '#17151F' : '#FFFFFF',
-      togglePublish: () => this.setState({ published: !st.published }),
+      togglePublish: () => (st.published ? pub.unpublish() : pub.publish()),
       pageList, palette, blocks, colorFields,
       noBlocks: blocks.length === 0,
       pageName: cur.name,

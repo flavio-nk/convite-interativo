@@ -4,7 +4,8 @@
 // convidadas e quantos acompanhantes extras podem ser incluídos.
 // Guardados no hash "guests:<convite>"; a resposta fica em "rsvps:<convite>" com id "g-<código>".
 import { handler, query, readBody, send, httpError, newId } from './_lib/http.js';
-import { requireUser, canManage } from './_lib/auth.js';
+import { requireUser, canManage, isAdminUser } from './_lib/auth.js';
+import { accessOf, requireReleased } from './_lib/licencas.js';
 import { hget, hset, hdel, hgetall, hlen } from './_lib/store.js';
 import { validId } from './_lib/guard.js';
 import { computeStats } from './_lib/stats.js';
@@ -53,6 +54,9 @@ export default handler(async (req, res) => {
       .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
     return send(res, 200, list);
   }
+
+  // criar ou alterar convites individuais: num convite de cliente, só depois da liberação
+  if (req.method === 'POST' || req.method === 'PUT') requireReleased(await accessOf(inv), isAdminUser(user), 'criar convites com o nome de cada convidado');
 
   if (req.method === 'POST') {
     const body = await readBody(req);

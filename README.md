@@ -17,6 +17,15 @@ O site precisa de três coisas no painel do Vercel. Sem elas, ele abre, mas most
 
 Depois, em **Deployments**, faça **Redeploy** do último deploy para as variáveis valerem.
 
+### Venda pelo site (autosserviço)
+
+O cliente cria a conta em `/criar`, monta o convite e vê a prévia de graça. Link, convites individuais e respostas só funcionam depois que o convite é **liberado** (pagamento confirmado pelo provedor ou liberação manual no painel **Vendas**).
+
+- **Abrir o cadastro e definir o preço:** painel **Vendas** (só administradores). Começa fechado.
+- **E-mails** (código de confirmação, recibo, nova senha): variáveis `RESEND_API_KEY` e `EMAIL_FROM` (ex.: `Convite Interativo <nao-responda@seudominio.com.br>`). Sem elas, o cadastro funciona, mas o e-mail não é confirmado e a recuperação de senha volta a ser pelo link do administrador.
+- **Pagamento:** Mercado Pago, ainda não configurado. Enquanto isso, a tela de liberação avisa que o pagamento online não está disponível e o administrador libera em **Vendas**. Localmente há um provedor **simulado** para testes.
+- **Termos:** a página `#/Termos` é um rascunho com campos entre colchetes a preencher antes de abrir as vendas.
+
 ## Como funciona
 
 - **Organizador** (com senha): painel de convites, galeria de 27 temas e temas próprios, editor com salvamento automático, publicação e respostas.
@@ -45,7 +54,8 @@ A bateria cobre o fluxo inteiro: login, criar convite a partir de um tema, edita
 
 ## Estrutura
 
-- `api/` — funções do Vercel: `auth` (senha), `invites`, `rsvp`, `themes`, `upload`.
+- `api/` — funções do Vercel: `auth` (senha, cadastro, código e nova senha por e-mail), `invites`, `rsvp`, `guests`, `themes`, `upload`, `users`, `pedidos`, `backup` e `vendas` (configuração, cobrança e liberação).
+- `api/_lib/licencas.js` — liberação dos convites de clientes; `api/_lib/pagamento.js` — cobranças e provedor; `api/_lib/email.js` — envio de e-mails.
 - `api/_lib/` — armazenamento (Redis ou arquivo local), autenticação e utilitários.
 - `src/screens/*.dc.html` — telas (modelo + lógica). `Convite.dc.html` é o convite do convidado, montado a partir dos dados salvos.
 - `src/runtime.js` — motor que renderiza as telas com Preact; `src/api.js` — acesso à API e utilitários de data e tema.

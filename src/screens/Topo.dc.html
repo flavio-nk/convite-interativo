@@ -84,7 +84,7 @@ class Component extends DCLogic {
     const active = this.props.active || 'convites';
     // conta de cliente: só "Meus convites" (não cria temas)
     const defs = api.isClient() ? [['convites', 'Meus convites', '#/Main']] : [['convites', 'Convites', '#/Main'], ['temas', 'Temas', '#/Temas']];
-    if (api.isAdmin()) defs.push(['pedidos', 'Pedidos', '#/Pedidos'], ['usuarios', 'Usuários', '#/Usuarios']);
+    if (api.isAdmin()) defs.push(['pedidos', 'Pedidos', '#/Pedidos'], ['vendas', 'Vendas', '#/Vendas'], ['usuarios', 'Usuários', '#/Usuarios']);
     const novos = this.state.novos || 0;
     const name = u.name || u.username || '';
     const ini = name.split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase() || '?';

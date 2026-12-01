@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Crie sua conta</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+.cd-fld{width:100%;box-sizing:border-box;min-height:48px;padding:0 14px;border:1px solid #D6D3E0;border-radius:11px;background:#FFFFFF;color:#17151F;font:inherit;font-size:16px}
+.cd-fld:focus{outline:2px solid #5B3FD6;outline-offset:1px;border-color:#5B3FD6}
+.cd-x:hover{background:rgba(127,120,150,.16)}
+.cd-x:focus-visible,.cd-link:focus-visible{outline:2px solid #5B3FD6;outline-offset:2px}
+.cd-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+</style>
+</helmet>
+<div onClick="{{onBackdrop}}" onKeyDown="{{onKey}}" style="position: fixed; inset: 0; z-index: 80; background: rgba(23, 21, 31, 0.55); display: flex; align-items: center; justify-content: center; padding: 16px; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #17151F">
+  <form role="dialog" aria-modal="true" aria-labelledby="cd-title" data-testid="modal-cadastro" onSubmit="{{submit}}" style="position: relative; background: #FFFFFF; border-radius: 18px; padding: 28px 24px 24px; width: 100%; max-width: 440px; max-height: calc(100vh - 32px); overflow-y: auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; margin: 0">
+    <button type="button" class="cd-x" onClick="{{close}}" aria-label="Fechar" title="Fechar" style="position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border-radius: 10px; border: 0; background: transparent; color: #3D3A4A; cursor: pointer; display: flex; align-items: center; justify-content: center">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+    </button>
+    <sc-if value="{{isSignup}}" hint-placeholder-val="{{ true }}">
+      <div style="padding-right: 32px">
+        <h2 id="cd-title" style="margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.02em">Salve o seu convite</h2>
+        <p style="margin: 6px 0 0; color: #5E5A6B; font-size: 14px">Com uma conta, as fotos ficam guardadas e você continua de qualquer aparelho. O convite segue grátis até você decidir enviar aos convidados.</p>
+      </div>
+      <div>
+        <label for="cd-nome" style="display: block; font-weight: 700; font-size: 14px; margin-bottom: 4px">Seu nome</label>
+        <input class="cd-fld" id="cd-nome" autocomplete="name" value="{{name}}" onInput="{{onName}}" maxlength="120">
+      </div>
+      <div>
+        <label for="cd-email" style="display: block; font-weight: 700; font-size: 14px; margin-bottom: 4px">E-mail</label>
+        <input class="cd-fld" id="cd-email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" value="{{email}}" onInput="{{onEmail}}" maxlength="160">
+      </div>
+      <div>
+        <label for="cd-senha" style="display: block; font-weight: 700; font-size: 14px; margin-bottom: 4px">Crie uma senha</label>
+        <input class="cd-fld" id="cd-senha" type="password" autocomplete="new-password" value="{{password}}" onInput="{{onPassword}}" aria-describedby="cd-senha-dica">
+        <span id="cd-senha-dica" style="display: block; margin-top: 4px; font-size: 13px; color: #5E5A6B">Pelo menos 8 caracteres.</span>
+      </div>
+      <div class="cd-hp" aria-hidden="true"><label for="cd-site">Site</label><input id="cd-site" tabindex="-1" autocomplete="off" value="{{website}}" onInput="{{onWebsite}}"></div>
+      <label style="display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: #3D3A4A; cursor: pointer">
+        <input type="checkbox" id="cd-termos" checked="{{terms}}" onChange="{{onTerms}}" style="width: 20px; height: 20px; margin: 1px 0 0; accent-color: #5B3FD6; flex: none">
+        <span>Li e aceito os <a class="cd-link" href="#/Termos" target="_blank" rel="noopener">Termos de uso</a> e a <a class="cd-link" href="#/Termos?secao=privacidade" target="_blank" rel="noopener">Política de privacidade</a>.</span>
+      </label>
+    </sc-if>
+    <sc-if value="{{isLogin}}" hint-placeholder-val="{{ false }}">
+      <div style="padding-right: 32px">
+        <h2 id="cd-title" style="margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.02em">Entre na sua conta</h2>
+        <p style="margin: 6px 0 0; color: #5E5A6B; font-size: 14px">O convite que você começou vai para a sua conta.</p>
+      </div>
+      <div>
+        <label for="cd-user" style="display: block; font-weight: 700; font-size: 14px; margin-bottom: 4px">E-mail ou usuário</label>
+        <input class="cd-fld" id="cd-user" autocomplete="username" autocapitalize="none" spellcheck="false" value="{{email}}" onInput="{{onEmail}}">
+      </div>
+      <div>
+        <label for="cd-pw" style="display: block; font-weight: 700; font-size: 14px; margin-bottom: 4px">Senha</label>
+        <input class="cd-fld" id="cd-pw" type="password" autocomplete="current-password" value="{{password}}" onInput="{{onPassword}}">
+      </div>
+    </sc-if>
+    <sc-if value="{{hasError}}" hint-placeholder-val="{{ false }}">
+      <p role="alert" data-testid="cadastro-erro" style="margin: 0; padding: 10px 12px; border-radius: 10px; background: #FDECEA; color: #8C1D13; font-size: 14px">{{error}}</p>
+    </sc-if>
+    <button type="submit" data-testid="cadastro-enviar" disabled="{{busy}}" style="min-height: 52px; border-radius: 12px; border: 0; background: #5B3FD6; color: #FFFFFF; font: inherit; font-weight: 700; font-size: 16px; cursor: pointer">{{submitLabel}}</button>
+    <p style="margin: 0; text-align: center; font-size: 14px; color: #5E5A6B">{{switchText}} <button type="button" class="cd-link" data-testid="cadastro-trocar" onClick="{{switchMode}}" style="border: 0; background: transparent; padding: 4px; color: #4A32C4; font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline">{{switchLabel}}</button></p>
+  </form>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"onDone":{"editor":null},"onClose":{"editor":null},"$preview":{"width":480,"height":720}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { mode: 'signup', name: '', email: '', password: '', terms: false, website: '', error: '', busy: false };
+  }
+  componentDidMount() {
+    setTimeout(() => { const el = document.getElementById('cd-nome'); if (el) el.focus(); }, 60);
+  }
+  renderVals() {
+    const st = this.state;
+    const signup = st.mode === 'signup';
+    const close = () => { if (this.props.onClose) this.props.onClose(); };
+    return {
+      isSignup: signup, isLogin: !signup,
+      name: st.name, email: st.email, password: st.password, terms: st.terms, website: st.website,
+      onName: (e) => this.setState({ name: e.target.value, error: '' }),
+      onEmail: (e) => this.setState({ email: e.target.value, error: '' }),
+      onPassword: (e) => this.setState({ password: e.target.value, error: '' }),
+      onWebsite: (e) => this.setState({ website: e.target.value }),
+      onTerms: (e) => this.setState({ terms: !!e.target.checked, error: '' }),
+      hasError: !!st.error, error: st.error, busy: st.busy,
+      submitLabel: st.busy ? 'Aguarde…' : (signup ? 'Criar conta e continuar' : 'Entrar e continuar'),
+      switchText: signup ? 'Já tem conta?' : 'Ainda não tem conta?',
+      switchLabel: signup ? 'Entrar' : 'Criar conta',
+      switchMode: () => this.setState({ mode: signup ? 'login' : 'signup', error: '', password: '' }),
+      close,
+      onKey: (e) => { if (e.key === 'Escape') close(); },
+      onBackdrop: (e) => { if (e.target === e.currentTarget) close(); },
+      submit: (e) => {
+        if (e && e.preventDefault) e.preventDefault();
+        const f = e && e.target && e.target.elements;
+        const val = (k, d) => (f && f[k] ? f[k].value : d);
+        const email = String(val(signup ? 'cd-email' : 'cd-user', st.email) || '').trim();
+        const password = val(signup ? 'cd-senha' : 'cd-pw', st.password) || '';
+        const done = (res) => { if (this.props.onDone) this.props.onDone(res || {}); };
+        if (signup) {
+          const name = String(val('cd-nome', st.name) || '').trim();
+          if (!name) { this.setState({ error: 'Digite o seu nome.' }); return; }
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { this.setState({ error: 'Digite um e-mail válido.' }); return; }
+          if (password.length < 8) { this.setState({ error: 'A senha precisa ter pelo menos 8 caracteres.' }); return; }
+          if (!st.terms) { this.setState({ error: 'Para criar a conta, aceite os Termos de uso e a Política de privacidade.' }); return; }
+          this.setState({ busy: true, error: '' });
+          api.signup({ name, email, password, terms: true, website: val('cd-site', st.website) })
+            .then((r) => done({ signup: true, codeSent: !!r.codeSent }))
+            .catch((err) => this.setState({ busy: false, error: err.message }));
+        } else {
+          if (!email || !password) { this.setState({ error: 'Digite o e-mail (ou usuário) e a senha.' }); return; }
+          this.setState({ busy: true, error: '' });
+          api.login(email, password).then(() => done({ login: true }))
+            .catch((err) => this.setState({ busy: false, error: err.message }));
+        }
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -51,8 +51,25 @@ body{margin:0;background:#F5F4F8}
     </sc-if>
     <button type="submit" disabled="{{busy}}" style="min-height: 48px; border-radius: 10px; border: 0; background: #5B3FD6; color: #FFFFFF; font-weight: 700; font-size: 16px; cursor: pointer">{{buttonLabel}}</button>
     <button type="button" onClick="{{toggleForgot}}" aria-expanded="{{forgotAttr}}" style="align-self: center; min-height: 40px; padding: 0 8px; border: 0; background: transparent; color: #4A32C4; font-weight: 600; font-size: 14px; cursor: pointer; text-decoration: underline">Esqueci minha senha</button>
-    <sc-if value="{{forgot}}" hint-placeholder-val="{{ false }}">
+    <sc-if value="{{forgotHelp}}" hint-placeholder-val="{{ false }}">
       <p role="status" data-testid="forgot-help" style="margin: 0; padding: 12px 14px; border-radius: 10px; background: #F4F1FE; color: #2F1F8F; font-size: 14px; line-height: 1.5">Peça a quem fez o seu convite (ou a um administrador da plataforma) um <strong>novo link de acesso</strong>. Pelo link você cria uma senha nova e continua de onde parou: nada se perde.</p>
+    </sc-if>
+    <sc-if value="{{forgotMail}}" hint-placeholder-val="{{ false }}">
+      <div data-testid="forgot-mail" style="padding: 14px; border-radius: 12px; background: #F4F1FE; display: flex; flex-direction: column; gap: 10px">
+        <sc-if value="{{fgSent}}" hint-placeholder-val="{{ false }}">
+          <p role="status" style="margin: 0; color: #2F1F8F; font-size: 14px; line-height: 1.5">Se houver uma conta com <strong>{{fgEmail}}</strong>, enviamos um link para criar uma senha nova. Ele vale por 2 horas. Veja também a caixa de spam.</p>
+        </sc-if>
+        <sc-if value="{{fgForm}}" hint-placeholder-val="{{ true }}">
+          <label for="fg-email" style="font-size: 13px; font-weight: 600; color: #2F1F8F">Seu e-mail</label>
+          <input class="fld" id="fg-email" type="email" autocomplete="email" value="{{fgEmail}}" onInput="{{onFgEmail}}">
+          <sc-if value="{{fgHasError}}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; color: #8C1D13; font-size: 13px">{{fgError}}</p></sc-if>
+          <button type="button" data-testid="forgot-send" onClick="{{sendForgot}}" disabled="{{fgBusy}}" style="min-height: 44px; border-radius: 10px; border: 0; background: #17151F; color: #FFFFFF; font: inherit; font-weight: 700; font-size: 14px; cursor: pointer">{{fgLabel}}</button>
+          <span style="font-size: 12px; color: #3D3A4A">Não tem e-mail cadastrado? Peça um novo link de acesso a quem fez o seu convite.</span>
+        </sc-if>
+      </div>
+    </sc-if>
+    <sc-if value="{{canSignup}}" hint-placeholder-val="{{ false }}">
+      <p style="margin: 4px 0 0; padding-top: 14px; border-top: 1px solid #EEEDF3; text-align: center; font-size: 14px; color: #5E5A6B">Ainda não tem conta? <a href="#/Criar" data-testid="go-signup" style="font-weight: 700">Crie seu convite</a></p>
     </sc-if>
   </form>
 </div>
@@ -66,6 +83,7 @@ class Component extends DCLogic {
   renderVals() {
     const st = this.state;
     const me = this.props.me || {};
+    const site = me.site || {};
     return {
       username: st.username,
       onUsername: (e) => this.setState({ username: e.target.value, error: '' }),
@@ -77,6 +95,19 @@ class Component extends DCLogic {
       setupHint: me.passwordConfigured === false,
       forgot: !!st.forgot, forgotAttr: st.forgot ? 'true' : 'false',
       toggleForgot: () => this.setState({ forgot: !st.forgot }),
+      forgotHelp: !!st.forgot && !site.emailReady,
+      forgotMail: !!st.forgot && !!site.emailReady,
+      fgSent: !!st.fgSent, fgForm: !st.fgSent, fgEmail: st.fgEmail || '', fgBusy: !!st.fgBusy,
+      fgHasError: !!st.fgError, fgError: st.fgError || '', fgLabel: st.fgBusy ? 'Enviando…' : 'Enviar link por e-mail',
+      onFgEmail: (e) => this.setState({ fgEmail: e.target.value, fgError: '' }),
+      sendForgot: () => {
+        const email = String(this.state.fgEmail || this.state.username || '').trim();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { this.setState({ fgError: 'Digite o e-mail da sua conta.' }); return; }
+        this.setState({ fgBusy: true, fgError: '', fgEmail: email });
+        api.forgot(email).then(() => this.setState({ fgBusy: false, fgSent: true }))
+          .catch((err) => this.setState({ fgBusy: false, fgError: err.message }));
+      },
+      canSignup: !!site.open,
       busy: st.busy,
       buttonLabel: st.busy ? 'Entrando…' : 'Entrar',
       submit: (e) => {

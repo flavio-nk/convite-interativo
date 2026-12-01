@@ -23,9 +23,9 @@ button,input,select{font-family:inherit}
 <div style="min-height: 100vh; background: #F4F3F8; color: #17151F; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.5">
   <header style="background: #FFFFFF; border-bottom: 1px solid #E3E1EA">
     <div style="max-width: 1200px; margin: 0 auto; padding: 10px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px">
-      <a href="Main.dc.html" style="display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: #3D3A4A; font-weight: 600; font-size: 14px; text-decoration: none">
+      <a href="{{backHref}}" style="display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: #3D3A4A; font-weight: 600; font-size: 14px; text-decoration: none">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
-        Meus convites
+        {{backLabel}}
       </a>
       <ol aria-label="Etapas" style="flex: 1 1 auto; display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 22px; margin: 0; padding: 0; list-style: none; font-size: 14px">
         <li aria-current="step" style="display: flex; align-items: center; gap: 8px; font-weight: 700"><span style="width: 26px; height: 26px; border-radius: 50%; background: #5B3FD6; color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; font-size: 13px">1</span>Sobre o evento</li>
@@ -132,7 +132,9 @@ class Component extends DCLogic {
     const st = this.state;
     const labels = { casamento: 'Nomes do casal', aniversario: 'Nome do aniversariante', infantil: 'Nome da criança', cha: 'Nome do bebê (ou dos pais)', formatura: 'Nome da turma ou do formando', corporativo: 'Nome do evento', religioso: 'Nome do evento ou da pessoa homenageada' };
     const phs = { casamento: 'Ex.: Amanda & Flávio', aniversario: 'Ex.: Carla', infantil: 'Ex.: Lara', cha: 'Ex.: Theo', formatura: 'Ex.: Medicina 2027', corporativo: 'Ex.: Encontro de parceiros', religioso: 'Ex.: Batizado da Alice' };
+    const logged = !!(api.config() && api.config().logged);
     return {
+      backHref: logged ? '#/Main' : '#/Criar', backLabel: logged ? 'Meus convites' : 'Voltar',
       types: Component.kinds().map((k) => {
         const on = st.kind === k[0];
         return { label: k[1], icon: k[2], on: on ? 'true' : 'false', border: on ? '2px solid #5B3FD6' : '1px solid #E3E1EA', bg: on ? '#EFECFB' : '#FFFFFF', pick: () => this.save({ kind: k[0], error: '' }) };

@@ -70,6 +70,15 @@ button:disabled{opacity:.5;cursor:not-allowed}
   </header>
 
   <main style="max-width: 1100px; margin: 0 auto; padding: 24px 24px 64px; display: flex; flex-direction: column; gap: 20px">
+    <sc-if value="{{locked}}" hint-placeholder-val="{{ false }}">
+      <section data-testid="respostas-bloqueado" aria-label="Convite sem liberação" style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; padding: 18px 20px; border-radius: 16px; background: #EFECFB; border: 1px solid #D9D2F7">
+        <div style="flex: 1 1 320px; min-width: 0">
+          <h2 style="margin: 0 0 4px; font-size: 17px; font-weight: 800">{{lockTitle}}</h2>
+          <p style="margin: 0; font-size: 14px; color: #3D3A4A">{{lockText}}</p>
+        </div>
+        <a href="{{lockHref}}" data-testid="respostas-liberar" style="flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 10px; background: #5B3FD6; color: #FFFFFF; font-weight: 700; text-decoration: none">{{lockCta}}</a>
+      </section>
+    </sc-if>
     <sc-if value="{{isShare}}" hint-placeholder-val="{{ false }}">
       <section aria-label="Compartilhar" style="background: #FFFFFF; border: 1px solid #E3E1EA; border-radius: 16px; padding: 22px; max-width: 640px">
         <h2 style="margin: 0 0 14px; font-size: 18px">Enviar o convite</h2>
@@ -403,7 +412,8 @@ class Component extends DCLogic {
       invites: null, currentId: id || '', inv: null, guests: null, rsvps: null, error: '',
       form: { name: '', people: '', companions: '0' }, formError: '', busy: false,
       bulk: false, bulkText: '', tab: 'Todos', query: '',
-      editing: null, ed: null, confirm: null, answer: null, toast: ''
+      editing: null, ed: null, confirm: null, answer: null, toast: '',
+      view: props.route && props.route.params && props.route.params.aba === 'compartilhar' ? 'share' : 'list'
     };
   }
 
@@ -814,12 +824,20 @@ class Component extends DCLogic {
     const tabStyle = (on) => ({ fg: on ? '#3B26A8' : '#3D3A4A', line: on ? '#5B3FD6' : 'transparent' });
     const slug = inv ? String(inv.title).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : 'convite';
 
+    // liberação (convites de clientes): null = não se aplica
+    const released = inv && inv.access && inv.access.needs ? !!(inv.access.liberado && !inv.access.encerrado) : null;
+    const live = !!inv && inv.status === 'publicado' && released !== false;
     return {
       hdr: this.header(),
       invTitle: inv ? inv.title : (loading ? 'Carregando…' : 'Convite'),
-      statusLabel: inv ? (inv.status === 'publicado' ? '● No ar' : 'Rascunho') : '',
-      statusBg: inv && inv.status === 'publicado' ? '#DDF3E4' : '#FFF1D6', statusFg: inv && inv.status === 'publicado' ? '#135C2E' : '#8A4B00',
-      isShare: view === 'share', isList: view === 'list', hasInv: !!inv,
+      statusLabel: inv ? (live ? '● No ar' : (released === false ? 'Sem liberação' : 'Rascunho')) : '',
+      statusBg: live ? '#DDF3E4' : '#FFF1D6', statusFg: live ? '#135C2E' : '#8A4B00',
+      // convite de cliente sem liberação: link, convites individuais e respostas esperam a liberação
+      locked: released === false,
+      lockTitle: inv && inv.access && inv.access.encerrado ? 'Convite encerrado' : 'Libere o convite para enviá-lo',
+      lockText: inv && inv.access && inv.access.encerrado ? 'O convite saiu do ar 90 dias depois do evento. As respostas continuam aqui e na planilha.' : 'Depois da liberação, o link passa a funcionar, você cria convites com o nome de cada convidado e recebe as respostas aqui.',
+      lockHref: '#/Liberar/' + (inv ? inv.id : ''), lockCta: inv && inv.access && inv.access.encerrado ? 'Ver situação' : 'Liberar o convite',
+      isShare: view === 'share' && released !== false, isList: view === 'list' || released === false, hasInv: !!inv,
       listSel: view === 'list' ? 'true' : 'false', shareSel: view === 'share' ? 'true' : 'false',
       listTabFg: tabStyle(view === 'list').fg, listTabLine: tabStyle(view === 'list').line,
       shareTabFg: tabStyle(view === 'share').fg, shareTabLine: tabStyle(view === 'share').line,

@@ -491,6 +491,11 @@ body{margin:0}
       <dc-import name="Abertura" reveal="{{ true }}" photo="{{opening.photo}}" recipient="{{opening.recipient}}" headline="{{opening.headline}}" hint="{{opening.hint}}" trigger="{{opening.trigger}}" initials="{{opening.initials}}" anim="{{T.anim}}" layout="{{T.layout}}" bg="{{T.bg}}" fg="{{T.fg}}" accent="{{T.accent}}" paper="{{T.paper}}" ph="{{T.ph}}" btn-fg="{{T.btnFg}}" font="{{T.font}}" weight="{{T.weight}}" fstyle="{{T.fstyle}}" kicker="{{kicker}}" titulo="{{opening.title}}" data="{{opening.subtitle}}" btn-radius="{{T.radius}}" show-link="{{ false }}" music="{{noMusic}}" sound-choice="{{soundChoice}}" on-open="{{onOpen}}" on-opened="{{onOpened}}" hint-size="390px,844px"></dc-import>
     </div>
   </sc-if>
+  <sc-if value="{{ribbon}}" hint-placeholder-val="{{ false }}">
+    <div data-testid="faixa-previa" role="note" aria-label="Prévia: só você vê este convite" style="position: absolute; top: 0; left: 0; width: 130px; height: 130px; overflow: hidden; z-index: 70; pointer-events: none">
+      <span aria-hidden="true" style="position: absolute; top: 26px; left: -42px; width: 180px; transform: rotate(-45deg); background: rgba(23, 21, 31, 0.86); color: #FFFFFF; text-align: center; font: 800 12px/1 'Plus Jakarta Sans', system-ui, sans-serif; letter-spacing: 0.2em; padding: 7px 0; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25)">PRÉVIA</span>
+    </div>
+  </sc-if>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"route":{"editor":null},"invite":{"editor":null},"preview":{"editor":null},"edit":{"editor":null},"editPage":{"editor":null},"$preview":{"width":390,"height":844}}'>
@@ -1003,6 +1008,8 @@ class Component extends DCLogic {
     const hasNav = !edit && pages.length > 1;
     const L = this.layout(T, edit, free, cur, pages.length > 1, st.dir);
     const base = { T, L, isLoading: st.phase === 'loading', isError: st.phase === 'error', error: st.error, isClosed: false, isPages: false, noMusic: { kind: 'nenhuma' } };
+    // prévia (o dono abrindo um convite que ainda não está no ar, ou a prévia do editor de um convite sem liberação)
+    base.ribbon = !edit && !!(inv && (inv.preview || inv.previewRibbon));
     if (!inv) return base;
     const goPage = (id) => {
       const a = pages.findIndex((p) => p.id === cur.id), b = pages.findIndex((p) => p.id === id);
@@ -1012,7 +1019,8 @@ class Component extends DCLogic {
     const rnd = (i, k) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
     const okUrl = (u) => /^(https?:|blob:|\/)/i.test(String(u || ''));
     let fotoIdx = 0;
-    const preview = !!this.props.preview;
+    // na prévia, as respostas não são enviadas
+    const preview = !!this.props.preview || !!inv.preview;
     const lastIndex = {};
 
     const blocks = cur.blocks.map((x, i) => {

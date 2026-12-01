@@ -62,6 +62,7 @@ export function publicUser(u) {
   return {
     id: u.id, name: u.name, username: u.username, email: u.email || '', phone: u.phone || '',
     role: roleOf(u), active: u.active !== false, master: !!u.master, hasPassword: !!(u.master || u.pwHash),
+    self: !!u.self, emailVerified: !!u.emailVerified,
     accessUntil: u.accessKey && u.accessExp && Date.parse(u.accessExp) > Date.now() ? u.accessExp : null,
     createdAt: u.createdAt || null, updatedAt: u.updatedAt || null, lastLogin: u.lastLogin || null
   };
@@ -70,6 +71,20 @@ export function publicUser(u) {
 export const roleOf = (u) => (u && (u.role === 'admin' || u.role === 'cliente') ? u.role : 'user');
 export const isAdminUser = (u) => !!u && u.role === 'admin';
 export const isClientUser = (u) => !!u && u.role === 'cliente';
+
+// nome de usuário a partir do nome ("Ana Paula Souza" → "ana.souza", "ana.souza2"…)
+export function suggestUsername(name, all) {
+  const words = String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter((w) => w && !['de', 'da', 'do', 'das', 'dos', 'e'].includes(w));
+  let base = (words.length > 1 ? words[0] + '.' + words[words.length - 1] : words[0] || 'cliente').slice(0, 24);
+  if (base.length < 3) base = (base + 'cliente').slice(0, 10);
+  if (base === MASTER_ID) base = 'admin.cliente';
+  const taken = new Set(all.map((u) => String(u.username).toLowerCase()));
+  let u = base, n = 2;
+  while (taken.has(u)) u = base + n++;
+  return u;
+}
+
 
 // ---------- regras de senha ----------
 const COMMON = ['12345678', '123456789', '1234567890', 'senha123', 'senha1234', 'password', 'password1', 'qwerty123', '11111111', 'abc12345', 'convite123', 'mudar123', 'admin123', 'brasil123'];
@@ -89,11 +104,11 @@ export function checkPasswordRules(pw, username, email) {
 const ACCESS_DAYS = 7;
 const tokenKey = (t) => crypto.createHash('sha256').update('ci-acesso:' + String(t)).digest('hex');
 
-export async function createAccessToken(user, by) {
+export async function createAccessToken(user, by, hours) {
   const token = crypto.randomBytes(24).toString('base64url');
   const key = tokenKey(token);
   if (user.accessKey) await hdel('access', user.accessKey).catch(() => {});
-  const exp = new Date(Date.now() + ACCESS_DAYS * 86400000).toISOString();
+  const exp = new Date(Date.now() + (hours ? hours * 3600000 : ACCESS_DAYS * 86400000)).toISOString();
   await hset('access', key, { userId: user.id, exp, by: by || null, createdAt: new Date().toISOString() });
   await hset('users', user.id, Object.assign({}, user, { accessKey: key, accessExp: exp }));
   return { token, exp };
