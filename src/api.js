@@ -247,6 +247,33 @@ export const design = {
     ['monograma', 'Monograma', 'Mergulho nas iniciais do evento', 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM8 15V9l4 4 4-4v6'],
     ['nenhuma', 'Sem abertura', 'O convite já aparece aberto', 'M5 5l14 14M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z']
   ].map((x) => ({ key: x[0], label: x[1], desc: x[2], icon: x[3] })),
+  // paletas prontas (editor e criação do convite)
+  palettes: [
+    ['Clássicas', 'Floresta', '#1F3329', '#F3EEE4', '#CDAE6B', '#1F3329', '#E9E1D0', '#2B4538'],
+    ['Clássicas', 'Noite', '#0F1A3A', '#EDE6D6', '#D8B868', '#0F1A3A', '#16244F', '#1C2B55'],
+    ['Clássicas', 'Preto e ouro', '#17161A', '#EFE8D8', '#C9A961', '#17161A', '#2A282E', '#2A282E'],
+    ['Clássicas', 'Bordô', '#3A0F1C', '#F5E6D8', '#D9A35B', '#3A0F1C', '#5A1A2B', '#521728'],
+    ['Românticas', 'Rosa seco', '#F3E3E1', '#5B2E3A', '#9E4A60', '#FFFFFF', '#E8C9C6', '#E6CBC8'],
+    ['Românticas', 'Pêssego', '#FCE8DD', '#4D2C24', '#B04A31', '#FFFFFF', '#E9A68A', '#F2D3C2'],
+    ['Românticas', 'Lavanda', '#EDE8F5', '#3B2C5A', '#6E51A0', '#FFFFFF', '#DCD1EE', '#DED5EE'],
+    ['Românticas', 'Marfim', '#FAF6EE', '#3A3328', '#8A6D3B', '#FFFFFF', '#E8DCC4', '#EDE5D5'],
+    ['Vibrantes', 'Festa', '#C2361F', '#FFF4EE', '#FFD166', '#3A1208', '#FFD166', '#A82C18'],
+    ['Vibrantes', 'Tropical', '#0E4D3A', '#FFF7E6', '#FF8A3D', '#2B1406', '#FF8A3D', '#146149'],
+    ['Vibrantes', 'Neon', '#14082B', '#F5F0FF', '#2FE6C8', '#14082B', '#2A1260', '#22124A'],
+    ['Vibrantes', 'Pop', '#FFFFFF', '#1D1A2E', '#7A3CF0', '#FFFFFF', '#7A3CF0', '#F1EAFE'],
+    ['Suaves', 'Menta', '#E3F4EE', '#1D3F35', '#23735A', '#FFFFFF', '#2E8B6E', '#CBE9DE'],
+    ['Suaves', 'Nuvem', '#EEF3FA', '#2C3E5C', '#4F6FA5', '#FFFFFF', '#DCE6F4', '#D3DFF0'],
+    ['Suaves', 'Baunilha', '#FFF6E0', '#4A3A1A', '#9A6210', '#FFFFFF', '#F2DDA8', '#F5E6C0'],
+    ['Suaves', 'Algodão-doce', '#FDEFF4', '#4A2238', '#B33A6B', '#FFFFFF', '#F6CFDD', '#F7DCE6'],
+    ['Terrosas', 'Terracota', '#F4E7DC', '#5A2E1F', '#A8482A', '#FFF6EF', '#C9673F', '#E3CBB8'],
+    ['Terrosas', 'Oliveira', '#E9E8DA', '#2F3A22', '#5A6532', '#F5F4EA', '#5F6A35', '#D6D4C0'],
+    ['Terrosas', 'Café', '#3B2A20', '#F2E6D8', '#D9A066', '#3B2A20', '#5A4030', '#4D372A'],
+    ['Terrosas', 'Areia', '#EFE4D2', '#3D3123', '#8B5E34', '#FFFFFF', '#D8C4A4', '#E2D3BB'],
+    ['Modernas', 'Monocromo', '#F2F2F0', '#111111', '#111111', '#F2F2F0', '#111111', '#DADAD6'],
+    ['Modernas', 'Grafite', '#2A2D34', '#F2F1EE', '#E8B04B', '#2A2D34', '#3A3E47', '#3A3E47'],
+    ['Modernas', 'Tech', '#0B0F14', '#E6EDF3', '#4F8CFF', '#0B0F14', '#111925', '#18202B'],
+    ['Modernas', 'Oceano', '#0B3C5D', '#F1F6F9', '#F2B134', '#0B3C5D', '#F1F6F9', '#164E73']
+  ].map((x) => ({ group: x[0], label: x[1], bg: x[2], fg: x[3], accent: x[4], btnFg: x[5], paper: x[6], ph: x[7] })),
   fx: [
     ['nenhum', 'Nenhum'], ['brilhos', 'Brilhos dourados'], ['petalas', 'Pétalas caindo'], ['confete', 'Confete'], ['bolhas', 'Bolhas'],
     ['neve', 'Neve'], ['coracoes', 'Corações'], ['estrelas', 'Céu estrelado']

@@ -200,7 +200,7 @@ class Component extends DCLogic {
     let novo = null;
     if (params.novo) { try { novo = JSON.parse(sessionStorage.getItem('ci:novo') || 'null'); } catch (e) {} }
     this.novo = novo && novo.kind ? novo : null;
-    const catOf = { casamento: 'Casamento', aniversario: 'Aniversário', infantil: 'Infantil', cha: 'Infantil', formatura: 'Formatura', corporativo: 'Corporativo', religioso: 'Religioso' };
+    const catOf = { casamento: 'Casamento', aniversario: 'Aniversário', infantil: 'Infantil', cha: 'Infantil', formatura: 'Formatura', corporativo: 'Corporativo', confraternizacao: 'Confraternização', religioso: 'Religioso' };
     // nenhum tema vem marcado: a escolha é de quem cria (no novo convite, volta o que já tinha escolhido)
     this.state = { cat: this.novo ? (catOf[this.novo.kind] || 'Todos') : 'Todos', picked: (this.novo && this.novo.themeId) || null, layout: 'todos', anim: 'todas', opening: false, step: 'galeria', custom: [], busy: false, error: '' };
   }
@@ -208,19 +208,10 @@ class Component extends DCLogic {
     api.listThemes().then((custom) => this.setState({ custom })).catch(() => {});
   }
   fromCustom(c) {
-    const F = api.FONTS[c.fontKey] || api.FONTS.cormorant;
-    const rad = { pilula: '999px', arredondado: '10px', reto: '0px' };
     const d = c.createdAt ? new Date(c.createdAt) : null;
-    return {
-      id: 'custom:' + c.id, themeId: c.id, name: c.name, cat: 'Temas criados',
-      desc: (c.mine === false ? 'Criado por outro usuário' : 'Criado por você') + (d ? ' em ' + d.toLocaleDateString('pt-BR') + '.' : '.'),
-      canEdit: c.canEdit !== false,
-      bg: c.bg, fg: c.fg, accent: c.accent, paper: c.paper, ph: c.ph, btnFg: c.btnFg,
-      font: F[0], weight: F[1], fstyle: c.italic ? 'italic' : 'normal', fx: c.fx || 'nenhum', pageFx: c.pageFx || 'suave',
-      layout: c.layout || 'centro', anim: c.anim || 'envelope', radius: rad[c.radiusKey] || '999px',
-      kicker: c.cat || 'Seu evento', sample: 'Título do evento', date: 'Data do evento', ts: c.titleScale || 1, custom: true,
-      fontKey: c.fontKey, radiusKey: c.radiusKey, bodyKey: c.bodyKey || 'jakarta'
-    };
+    return Object.assign(api.catalogo.customTheme(c), {
+      desc: (c.mine === false ? 'Criado por outro usuário' : 'Criado por você') + (d ? ' em ' + d.toLocaleDateString('pt-BR') + '.' : '.')
+    });
   }
   toPayload(x) {
     return api.catalogo.themePayload(x);
@@ -241,9 +232,9 @@ class Component extends DCLogic {
     const all = this.themes().concat((st.custom || []).map((c) => this.fromCustom(c))).map((x) => Object.assign({}, x, {
       layoutLabel: layoutLabels[x.layout], animLabel: animLabels[x.anim], bodyFont: api.BODY_FONTS[x.bodyKey] || api.BODY_FONTS.jakarta,
       sample: nvNames || x.sample, date: nvDate ? (x.starter === 'savedate' ? nvDate.replace(/ · /g, ' . ') : nvDate) : x.date,
-      kicker: nv && x.kicker === 'Save the Date' ? x.kicker : (nv ? (({ casamento: 'Casamento', aniversario: 'Aniversário', infantil: 'Festa infantil', cha: 'Chá de bebê', formatura: 'Formatura', corporativo: 'Evento', religioso: 'Celebração' })[nv.kind] || x.kicker) : x.kicker)
+      kicker: nv && x.kicker === 'Save the Date' ? x.kicker : (nv ? (({ casamento: 'Casamento', aniversario: 'Aniversário', infantil: 'Festa infantil', cha: 'Chá de bebê', formatura: 'Formatura', corporativo: 'Evento', confraternizacao: 'Confraternização', religioso: 'Celebração' })[nv.kind] || x.kicker) : x.kicker)
     }));
-    const catNames = ['Todos', 'Casamento', 'Aniversário', 'Infantil', 'Corporativo', 'Formatura', 'Religioso', 'Temático', 'Temas criados'];
+    const catNames = ['Todos', 'Casamento', 'Aniversário', 'Infantil', 'Corporativo', 'Confraternização', 'Formatura', 'Religioso', 'Temático', 'Temas criados'];
     const cats = catNames.map((label) => {
       const on = label === st.cat;
       return {
@@ -301,11 +292,8 @@ class Component extends DCLogic {
           return;
         }
         if (!nv) {
-          // pela galeria: guarda o tema escolhido e pede os dados do evento primeiro
-          let d = null;
-          try { d = JSON.parse(sessionStorage.getItem('ci:novo') || 'null'); } catch (e) {}
-          try { sessionStorage.setItem('ci:novo', JSON.stringify(Object.assign({ kind: '', names: '', day: '', time: '', place: '', address: '', rsvp: true }, d || {}, { themeId: sel.id }))); } catch (e) {}
-          api.navigate('Novo');
+          // pela galeria: a criação do convite começa com este tema já escolhido
+          api.navigate('Novo?tema=' + encodeURIComponent(sel.id));
           return;
         }
         // sem conta (cadastro pelo site): pede a conta agora; o convite é criado logo depois
@@ -331,7 +319,7 @@ class Component extends DCLogic {
         this.setState({ busy: true, error: '' });
         const names = String(nv.names || '').trim();
         const titles = { casamento: 'Casamento ' + names, aniversario: 'Aniversário de ' + names, infantil: 'Festa de ' + names, cha: 'Chá de bebê de ' + names, formatura: 'Formatura ' + names };
-        const kickers = { casamento: 'Casamento', aniversario: 'Aniversário', infantil: 'Festa infantil', cha: 'Chá de bebê', formatura: 'Formatura', corporativo: 'Evento', religioso: 'Celebração' };
+        const kickers = { casamento: 'Casamento', aniversario: 'Aniversário', infantil: 'Festa infantil', cha: 'Chá de bebê', formatura: 'Formatura', corporativo: 'Evento', confraternizacao: 'Confraternização', religioso: 'Celebração' };
         const eventDate = nv.day ? api.fmt.fromLocalInput(nv.day + 'T' + (nv.time || '19:00')) : null;
         const setup = { kind: nv.kind, names, place: String(nv.place || '').trim(), address: String(nv.address || '').trim(), rsvp: nv.rsvp !== false };
         api.createInvite({

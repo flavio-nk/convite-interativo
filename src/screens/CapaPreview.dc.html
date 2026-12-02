@@ -18,6 +18,7 @@ body{margin:0}
 
     <sc-if value="{{isCentro}}" hint-placeholder-val="{{ true }}">
       <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3cqw; padding: 9cqw; box-sizing: border-box; text-align: center">
+        <sc-if value="{{hasPhoto}}" hint-placeholder-val="{{ false }}"><span data-capa-foto="1" style="width: 30cqw; aspect-ratio: 1; border-radius: 50%; flex: none; border: 0.6cqw solid {{accent}}; box-sizing: border-box; background-image: {{photoBg}}; background-size: cover; background-position: center;"></span></sc-if>
         <span style="font-size: 3.4cqw; letter-spacing: 0.24em; text-transform: uppercase; font-weight: 600; color: {{accent}}">{{kicker}}</span>
         <span style="font-family: {{font}}; font-size: {{titleSize}}; line-height: 1.02; font-weight: {{weight}}; font-style: {{fstyle}}">{{titulo}}</span>
         <span style="width: 12cqw; height: 0.6cqw; background: {{accent}}"></span>
@@ -28,8 +29,8 @@ body{margin:0}
 
     <sc-if value="{{isFotoTopo}}" hint-placeholder-val="{{ false }}">
       <div style="position: absolute; inset: 0; display: flex; flex-direction: column">
-        <div style="height: 48%; background: {{ph}}; display: flex; align-items: center; justify-content: center">
-          <svg width="18%" viewBox="0 0 24 24" fill="none" stroke="{{fg}}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity: 0.5"><path d="M4 5h16v14H4zM4 16l5-5 5 5 2-2 4 4M15 9h.01"></path></svg>
+        <div style="height: 48%; background: {{ph}}; background-image: {{photoBg}}; background-size: cover; background-position: center; display: flex; align-items: center; justify-content: center">
+          <svg width="18%" viewBox="0 0 24 24" fill="none" stroke="{{fg}}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: {{iconShow}}; opacity: 0.5"><path d="M4 5h16v14H4zM4 16l5-5 5 5 2-2 4 4M15 9h.01"></path></svg>
         </div>
         <div style="flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.4cqw; padding: 5cqw 8cqw; text-align: center">
           <span style="font-size: 3.4cqw; letter-spacing: 0.24em; text-transform: uppercase; font-weight: 600; color: {{accent}}">{{kicker}}</span>
@@ -41,9 +42,9 @@ body{margin:0}
     </sc-if>
 
     <sc-if value="{{isFotoFundo}}" hint-placeholder-val="{{ false }}">
-      <div style="position: absolute; inset: 0; background: {{ph}}">
+      <div style="position: absolute; inset: 0; background: {{ph}}; background-image: {{photoBg}}; background-size: cover; background-position: center; ">
         <div style="position: absolute; left: 0; right: 0; top: 0; height: 56%; display: flex; align-items: center; justify-content: center">
-          <svg width="18%" viewBox="0 0 24 24" fill="none" stroke="{{fg}}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity: 0.5"><path d="M4 5h16v14H4zM4 16l5-5 5 5 2-2 4 4M15 9h.01"></path></svg>
+          <svg width="18%" viewBox="0 0 24 24" fill="none" stroke="{{fg}}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: {{iconShow}}; opacity: 0.5"><path d="M4 5h16v14H4zM4 16l5-5 5 5 2-2 4 4M15 9h.01"></path></svg>
         </div>
         <div style="position: absolute; left: 5cqw; right: 5cqw; bottom: 5cqw; padding: 6cqw; border-radius: 3cqw; background: {{bg}}; display: flex; flex-direction: column; gap: 2cqw; text-align: left">
           <span style="font-size: 3.4cqw; letter-spacing: 0.24em; text-transform: uppercase; font-weight: 600; color: {{accent}}">{{kicker}}</span>
@@ -58,6 +59,7 @@ body{margin:0}
 
     <sc-if value="{{isMoldura}}" hint-placeholder-val="{{ false }}">
       <div style="position: absolute; inset: 5cqw; border: 1.6cqw double {{accent}}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3cqw; padding: 7cqw; box-sizing: border-box; text-align: center">
+        <sc-if value="{{hasPhoto}}" hint-placeholder-val="{{ false }}"><span data-capa-foto="1" style="width: 30cqw; aspect-ratio: 1; border-radius: 50%; flex: none; border: 0.6cqw solid {{accent}}; box-sizing: border-box; background-image: {{photoBg}}; background-size: cover; background-position: center;"></span></sc-if>
         <svg width="14cqw" viewBox="0 0 40 12" fill="none" stroke="{{accent}}" stroke-width="1.2" aria-hidden="true" style="width: 14cqw"><path d="M2 6h12M26 6h12M20 1l5 5-5 5-5-5z"></path></svg>
         <span style="font-size: 3.4cqw; letter-spacing: 0.24em; text-transform: uppercase; font-weight: 600; color: {{accent}}">{{kicker}}</span>
         <span style="font-family: {{font}}; font-size: {{titleSize}}; line-height: 1.02; font-weight: {{weight}}; font-style: {{fstyle}}">{{titulo}}</span>
@@ -68,8 +70,9 @@ body{margin:0}
 
     <sc-if value="{{isFina}}" hint-placeholder-val="{{ false }}">
       <div style="position: absolute; inset: 0; background: radial-gradient(120% 70% at 50% 62%, color-mix(in srgb, {{ph}} 55%, {{accent}}) 0%, {{ph}} 45%, {{bg}} 100%)">
+        <div style="position: absolute; inset: 0; background-image: {{photoBg}}; background-size: cover; background-position: center;"></div>
         <div style="position: absolute; left: 0; right: 0; top: 58%; display: flex; justify-content: center">
-          <svg width="18%" viewBox="0 0 24 24" fill="none" stroke="{{fg}}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity: 0.35"><path d="M4 5h16v14H4zM4 16l5-5 5 5 2-2 4 4M15 9h.01"></path></svg>
+          <svg width="18%" viewBox="0 0 24 24" fill="none" stroke="{{fg}}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: {{iconShow}}; opacity: 0.35"><path d="M4 5h16v14H4zM4 16l5-5 5 5 2-2 4 4M15 9h.01"></path></svg>
         </div>
         <div style="position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, {{bg}} 70%, transparent) 0%, transparent 46%, transparent 78%, color-mix(in srgb, {{bg}} 55%, transparent) 100%)"></div>
         <div style="position: absolute; inset: 3.2cqw; border: 0.35cqw solid color-mix(in srgb, {{fg}} 82%, transparent)"></div>
@@ -91,7 +94,8 @@ body{margin:0}
           <span style="writing-mode: vertical-rl; transform: rotate(180deg); font-size: 3.6cqw; letter-spacing: 0.3em; text-transform: uppercase; font-weight: 700">{{kicker}}</span>
         </div>
         <div style="flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; gap: 3cqw; padding: 7cqw; text-align: left">
-          <span style="font-family: {{font}}; font-size: {{titleSize}}; line-height: 1.02; font-weight: {{weight}}; font-style: {{fstyle}}">{{titulo}}</span>
+          <sc-if value="{{hasPhoto}}" hint-placeholder-val="{{ false }}"><span data-capa-foto="1" style="width: 30cqw; aspect-ratio: 1; border-radius: 50%; flex: none; border: 0.6cqw solid {{accent}}; box-sizing: border-box; background-image: {{photoBg}}; background-size: cover; background-position: center;"></span></sc-if>
+        <span style="font-family: {{font}}; font-size: {{titleSize}}; line-height: 1.02; font-weight: {{weight}}; font-style: {{fstyle}}">{{titulo}}</span>
           <span style="width: 10cqw; height: 0.6cqw; background: {{accent}}"></span>
           <span style="font-size: 4.2cqw; font-weight: 500">{{data}}</span>
           <span style="align-self: flex-start; margin-top: 2cqw; padding: 2.2cqw 4.5cqw; border-radius: {{btnRadius}}; background: {{accent}}; color: {{btnFg}}; font-size: 3.4cqw; font-weight: 700">Confirmar</span>
@@ -105,7 +109,8 @@ body{margin:0}
           <span>{{data}}</span><span style="color: {{accent}}">{{kicker}}</span>
         </div>
         <div style="display: flex; flex-direction: column; gap: 4cqw">
-          <span style="font-family: {{font}}; font-size: {{bigTitleSize}}; line-height: 0.95; font-weight: {{weight}}; font-style: {{fstyle}}">{{titulo}}</span>
+          <sc-if value="{{hasPhoto}}" hint-placeholder-val="{{ false }}"><span data-capa-foto="1" style="width: 30cqw; aspect-ratio: 1; border-radius: 50%; flex: none; border: 0.6cqw solid {{accent}}; box-sizing: border-box; background-image: {{photoBg}}; background-size: cover; background-position: center;"></span></sc-if>
+        <span style="font-family: {{font}}; font-size: {{bigTitleSize}}; line-height: 0.95; font-weight: {{weight}}; font-style: {{fstyle}}">{{titulo}}</span>
           <span style="display: flex; align-items: center; gap: 3cqw">
             <span style="flex: 1 1 auto; height: 0.4cqw; background: {{accent}}"></span>
             <span style="padding: 2.2cqw 4.5cqw; border-radius: {{btnRadius}}; background: {{accent}}; color: {{btnFg}}; font-size: 3.4cqw; font-weight: 700">Confirmar</span>
@@ -116,8 +121,8 @@ body{margin:0}
 
     <sc-if value="{{isArco}}" hint-placeholder-val="{{ false }}">
       <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding-top: 7cqw; box-sizing: border-box; text-align: center">
-        <div style="width: 58%; height: 46%; border-radius: 999px 999px 0 0; background: {{ph}}; border: 0.6cqw solid {{accent}}; display: flex; align-items: center; justify-content: center; box-sizing: border-box">
-          <svg width="26%" viewBox="0 0 24 24" fill="none" stroke="{{fg}}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity: 0.5"><path d="M4 5h16v14H4zM4 16l5-5 5 5 2-2 4 4M15 9h.01"></path></svg>
+        <div style="width: 58%; height: 46%; border-radius: 999px 999px 0 0; background: {{ph}}; background-image: {{photoBg}}; background-size: cover; background-position: center; border: 0.6cqw solid {{accent}}; display: flex; align-items: center; justify-content: center; box-sizing: border-box">
+          <svg width="26%" viewBox="0 0 24 24" fill="none" stroke="{{fg}}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: {{iconShow}}; opacity: 0.5"><path d="M4 5h16v14H4zM4 16l5-5 5 5 2-2 4 4M15 9h.01"></path></svg>
         </div>
         <div style="flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.2cqw; padding: 3cqw 8cqw">
           <span style="font-size: 3.4cqw; letter-spacing: 0.24em; text-transform: uppercase; font-weight: 600; color: {{accent}}">{{kicker}}</span>
@@ -130,8 +135,8 @@ body{margin:0}
     <sc-if value="{{isPolaroid}}" hint-placeholder-val="{{ false }}">
       <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding-top: 8cqw; box-sizing: border-box; text-align: center">
         <div style="width: 60%; padding: 3cqw 3cqw 9cqw; background: #FFFFFF; transform: rotate(-4deg); box-shadow: 0 2cqw 5cqw rgba(0, 0, 0, 0.18); box-sizing: border-box">
-          <div style="aspect-ratio: 1 / 1; background: {{ph}}; display: flex; align-items: center; justify-content: center">
-            <svg width="30%" viewBox="0 0 24 24" fill="none" stroke="#3A3A3A" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity: 0.45"><path d="M4 5h16v14H4zM4 16l5-5 5 5 2-2 4 4M15 9h.01"></path></svg>
+          <div style="aspect-ratio: 1 / 1; background: {{ph}}; background-image: {{photoBg}}; background-size: cover; background-position: center; display: flex; align-items: center; justify-content: center">
+            <svg width="30%" viewBox="0 0 24 24" fill="none" stroke="#3A3A3A" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: {{iconShow}}; opacity: 0.45"><path d="M4 5h16v14H4zM4 16l5-5 5 5 2-2 4 4M15 9h.01"></path></svg>
           </div>
         </div>
         <div style="flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2cqw; padding: 3cqw 8cqw">
@@ -144,7 +149,8 @@ body{margin:0}
 
     <sc-if value="{{isRevista}}" hint-placeholder-val="{{ false }}">
       <div style="position: absolute; inset: 0; background: linear-gradient(160deg, {{ph}} 0%, color-mix(in srgb, {{ph}} 70%, {{accent}}) 100%)">
-        <div style="position: absolute; left: 0; right: 0; top: 40%; display: flex; justify-content: center"><svg width="20%" viewBox="0 0 24 24" fill="none" stroke="{{fg}}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity: 0.45"><path d="M4 5h16v14H4zM4 16l5-5 5 5 2-2 4 4M15 9h.01"></path></svg></div>
+        <div style="position: absolute; inset: 0; background-image: {{photoBg}}; background-size: cover; background-position: center;"></div>
+        <div style="position: absolute; left: 0; right: 0; top: 40%; display: flex; justify-content: center"><svg width="20%" viewBox="0 0 24 24" fill="none" stroke="{{fg}}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: {{iconShow}}; opacity: 0.45"><path d="M4 5h16v14H4zM4 16l5-5 5 5 2-2 4 4M15 9h.01"></path></svg></div>
         <div style="position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, {{bg}} 55%, transparent) 0%, transparent 34%, transparent 56%, color-mix(in srgb, {{bg}} 88%, transparent) 100%)"></div>
         <div style="position: absolute; left: 6cqw; right: 6cqw; top: 5cqw; display: flex; flex-direction: column; gap: 1.5cqw; text-align: left">
           <span style="display: flex; justify-content: space-between; font-size: 2.8cqw; letter-spacing: 0.2em; text-transform: uppercase; font-weight: 700"><span>{{kicker}}</span><span>Edição especial</span></span>
@@ -163,7 +169,7 @@ body{margin:0}
         <span style="flex: 1 1 auto"></span>
         <span style="font-family: {{font}}; font-size: {{titleSize}}; line-height: 1.02; font-weight: {{weight}}; font-style: {{fstyle}}; letter-spacing: 0.01em">{{titulo}}</span>
         <span style="margin-top: 5cqw; display: flex; align-items: flex-end; justify-content: space-between; gap: 4cqw">
-          <span style="width: 34cqw; aspect-ratio: 1 / 1; background: {{ph}}; display: flex; align-items: center; justify-content: center"><svg width="34%" viewBox="0 0 24 24" fill="none" stroke="{{fg}}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity: 0.45"><path d="M4 5h16v14H4zM4 16l5-5 5 5 2-2 4 4M15 9h.01"></path></svg></span>
+          <span style="width: 34cqw; aspect-ratio: 1 / 1; background: {{ph}}; background-image: {{photoBg}}; background-size: cover; background-position: center; display: flex; align-items: center; justify-content: center"><svg width="34%" viewBox="0 0 24 24" fill="none" stroke="{{fg}}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: {{iconShow}}; opacity: 0.45"><path d="M4 5h16v14H4zM4 16l5-5 5 5 2-2 4 4M15 9h.01"></path></svg></span>
           <span style="font-size: 3.6cqw; font-weight: 700; border-bottom: 0.4cqw solid {{accent}}; padding-bottom: 0.6cqw">Confirmar presença →</span>
         </span>
       </div>
@@ -173,7 +179,7 @@ body{margin:0}
       <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding-top: 9cqw; box-sizing: border-box; text-align: center">
         <svg viewBox="0 0 100 100" aria-hidden="true" style="position: absolute; left: -3cqw; top: -3cqw; width: 30cqw; transform: scaleY(-1)"><path d="M6 94C26 70 52 44 94 8" stroke="{{accent}}" stroke-width="1.6" fill="none"></path><g fill="{{accent}}"><path d="M24 74c-2-10 4-18 14-20-1 10-6 17-14 20Z"></path><path d="M24 74c10 2 16 10 14 20-9-3-14-10-14-20Z" opacity="0.75"></path><path d="M46 52c-2-10 4-18 14-20-1 10-6 17-14 20Z"></path><path d="M46 52c10 2 16 10 14 20-9-3-14-10-14-20Z" opacity="0.75"></path><path d="M68 30c-2-10 4-18 14-20-1 10-6 17-14 20Z"></path><path d="M68 30c10 2 16 10 14 20-9-3-14-10-14-20Z" opacity="0.75"></path></g></svg>
         <svg viewBox="0 0 100 100" aria-hidden="true" style="position: absolute; right: -4cqw; bottom: -4cqw; width: 26cqw; transform: scaleX(-1); opacity: 0.8"><path d="M6 94C26 70 52 44 94 8" stroke="{{accent}}" stroke-width="1.6" fill="none"></path><g fill="{{accent}}"><path d="M24 74c-2-10 4-18 14-20-1 10-6 17-14 20Z"></path><path d="M24 74c10 2 16 10 14 20-9-3-14-10-14-20Z" opacity="0.75"></path><path d="M46 52c-2-10 4-18 14-20-1 10-6 17-14 20Z"></path><path d="M46 52c10 2 16 10 14 20-9-3-14-10-14-20Z" opacity="0.75"></path><path d="M68 30c-2-10 4-18 14-20-1 10-6 17-14 20Z"></path><path d="M68 30c10 2 16 10 14 20-9-3-14-10-14-20Z" opacity="0.75"></path></g></svg>
-        <div style="width: 48%; aspect-ratio: 0.82; border-radius: 50%; background: {{ph}}; box-shadow: 0 0 0 1.4cqw {{bg}}, 0 0 0 1.8cqw {{accent}}; display: flex; align-items: center; justify-content: center"><svg width="30%" viewBox="0 0 24 24" fill="none" stroke="{{fg}}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity: 0.5"><path d="M4 5h16v14H4zM4 16l5-5 5 5 2-2 4 4M15 9h.01"></path></svg></div>
+        <div style="width: 48%; aspect-ratio: 0.82; border-radius: 50%; background: {{ph}}; background-image: {{photoBg}}; background-size: cover; background-position: center; box-shadow: 0 0 0 1.4cqw {{bg}}, 0 0 0 1.8cqw {{accent}}; display: flex; align-items: center; justify-content: center"><svg width="30%" viewBox="0 0 24 24" fill="none" stroke="{{fg}}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: {{iconShow}}; opacity: 0.5"><path d="M4 5h16v14H4zM4 16l5-5 5 5 2-2 4 4M15 9h.01"></path></svg></div>
         <div style="flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2cqw; padding: 3cqw 10cqw">
           <span style="font-size: 3.2cqw; letter-spacing: 0.26em; text-transform: uppercase; font-weight: 600; color: {{accent}}">{{kicker}}</span>
           <span style="font-family: {{font}}; font-size: {{titleSize}}; line-height: 1.02; font-weight: {{weight}}; font-style: {{fstyle}}">{{titulo}}</span>
@@ -190,7 +196,8 @@ body{margin:0}
         <svg viewBox="0 0 60 60" aria-hidden="true" style="position: absolute; left: 6cqw; bottom: 6cqw; width: 15cqw; transform: scaleY(-1)"><path d="M3 57V3h54" stroke="{{accent}}" stroke-width="1.6" fill="none"></path><path d="M11 57V11h46" stroke="{{accent}}" stroke-width="0.9" fill="none"></path><path d="M3 22h8M22 3v8" stroke="{{accent}}" stroke-width="1.6"></path><path d="M17 17l4 4-4 4-4-4z" fill="{{accent}}"></path></svg>
         <svg viewBox="0 0 60 60" aria-hidden="true" style="position: absolute; right: 6cqw; bottom: 6cqw; width: 15cqw; transform: scale(-1, -1)"><path d="M3 57V3h54" stroke="{{accent}}" stroke-width="1.6" fill="none"></path><path d="M11 57V11h46" stroke="{{accent}}" stroke-width="0.9" fill="none"></path><path d="M3 22h8M22 3v8" stroke="{{accent}}" stroke-width="1.6"></path><path d="M17 17l4 4-4 4-4-4z" fill="{{accent}}"></path></svg>
         <div style="position: absolute; inset: 14cqw 12cqw; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3cqw; text-align: center">
-          <svg viewBox="0 0 80 40" aria-hidden="true" style="width: 26cqw" fill="none" stroke="{{accent}}" stroke-width="1"><path d="M40 38L6 4M40 38L18 2M40 38L30 1M40 38V0M40 38L50 1M40 38L62 2M40 38L74 4M10 38h60"></path></svg>
+          <sc-if value="{{hasPhoto}}" hint-placeholder-val="{{ false }}"><span data-capa-foto="1" style="width: 30cqw; aspect-ratio: 1; border-radius: 50%; flex: none; border: 0.6cqw solid {{accent}}; box-sizing: border-box; background-image: {{photoBg}}; background-size: cover; background-position: center;"></span></sc-if>
+        <svg viewBox="0 0 80 40" aria-hidden="true" style="display: {{iconShow}}; width: 26cqw" fill="none" stroke="{{accent}}" stroke-width="1"><path d="M40 38L6 4M40 38L18 2M40 38L30 1M40 38V0M40 38L50 1M40 38L62 2M40 38L74 4M10 38h60"></path></svg>
           <span style="font-size: 3.2cqw; letter-spacing: 0.34em; text-transform: uppercase; font-weight: 600; color: {{accent}}">{{kicker}}</span>
           <span style="font-family: {{font}}; font-size: {{titleSize}}; line-height: 1.05; font-weight: {{weight}}; font-style: {{fstyle}}; text-transform: uppercase; letter-spacing: 0.08em">{{titulo}}</span>
           <span style="display: flex; align-items: center; gap: 2.4cqw; font-size: 4cqw; font-weight: 600; letter-spacing: 0.16em"><span style="width: 2cqw; height: 2cqw; background: {{accent}}; transform: rotate(45deg)"></span>{{data}}<span style="width: 2cqw; height: 2cqw; background: {{accent}}; transform: rotate(45deg)"></span></span>
@@ -205,6 +212,7 @@ body{margin:0}
         <div style="position: absolute; right: -25%; top: 25%; width: 85%; aspect-ratio: 1; border-radius: 50%; background: {{ph}}; filter: blur(12cqw); opacity: 0.9"></div>
         <div style="position: absolute; left: 5%; bottom: -25%; width: 75%; aspect-ratio: 1; border-radius: 50%; background: color-mix(in srgb, {{accent}} 45%, {{fg}}); filter: blur(12cqw); opacity: 0.5"></div>
         <div style="position: absolute; left: 7cqw; right: 7cqw; top: 50%; transform: translateY(-50%); padding: 8cqw 6cqw; border-radius: 6cqw; background: color-mix(in srgb, {{fg}} 12%, transparent); border: 0.3cqw solid color-mix(in srgb, {{fg}} 30%, transparent); backdrop-filter: blur(3cqw); display: flex; flex-direction: column; align-items: center; gap: 2.6cqw; text-align: center; box-shadow: 0 4cqw 10cqw rgba(0, 0, 0, 0.18)">
+          <sc-if value="{{hasPhoto}}" hint-placeholder-val="{{ false }}"><span data-capa-foto="1" style="width: 30cqw; aspect-ratio: 1; border-radius: 50%; flex: none; border: 0.6cqw solid {{accent}}; box-sizing: border-box; background-image: {{photoBg}}; background-size: cover; background-position: center;"></span></sc-if>
           <span style="font-size: 3.2cqw; letter-spacing: 0.24em; text-transform: uppercase; font-weight: 600">{{kicker}}</span>
           <span style="font-family: {{font}}; font-size: {{titleSize}}; line-height: 1.02; font-weight: {{weight}}; font-style: {{fstyle}}">{{titulo}}</span>
           <span style="font-size: 4.2cqw; font-weight: 500">{{data}}</span>
@@ -216,10 +224,10 @@ body{margin:0}
     <sc-if value="{{isColagem}}" hint-placeholder-val="{{ false }}">
       <div style="position: absolute; inset: 0; text-align: center">
         <div style="position: absolute; left: 7cqw; top: 8cqw; width: 42%; padding: 2.2cqw 2.2cqw 7cqw; background: #FFFFFF; transform: rotate(-7deg); box-shadow: 0 2cqw 4cqw rgba(0, 0, 0, 0.18); box-sizing: border-box">
-          <div style="aspect-ratio: 1; background: {{ph}}; display: flex; align-items: center; justify-content: center"><svg width="34%" viewBox="0 0 24 24" fill="none" stroke="#3A3A3A" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity: 0.4"><path d="M4 5h16v14H4zM4 16l5-5 5 5 2-2 4 4M15 9h.01"></path></svg></div>
+          <div style="aspect-ratio: 1; background: {{ph}}; background-image: {{photoBg}}; background-size: cover; background-position: center; display: flex; align-items: center; justify-content: center"><svg width="34%" viewBox="0 0 24 24" fill="none" stroke="#3A3A3A" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: {{iconShow}}; opacity: 0.4"><path d="M4 5h16v14H4zM4 16l5-5 5 5 2-2 4 4M15 9h.01"></path></svg></div>
         </div>
         <div style="position: absolute; right: 6cqw; top: 13cqw; width: 40%; padding: 2.2cqw 2.2cqw 7cqw; background: #FFFFFF; transform: rotate(6deg); box-shadow: 0 2cqw 4cqw rgba(0, 0, 0, 0.18); box-sizing: border-box">
-          <div style="aspect-ratio: 1; background: color-mix(in srgb, {{ph}} 70%, {{accent}}); display: flex; align-items: center; justify-content: center"><svg width="34%" viewBox="0 0 24 24" fill="none" stroke="#3A3A3A" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity: 0.4"><path d="M4 5h16v14H4zM4 16l5-5 5 5 2-2 4 4M15 9h.01"></path></svg></div>
+          <div style="aspect-ratio: 1; background: color-mix(in srgb, {{ph}} 70%, {{accent}}); background-image: {{photoBg}}; background-size: cover; background-position: center; display: flex; align-items: center; justify-content: center"><svg width="34%" viewBox="0 0 24 24" fill="none" stroke="#3A3A3A" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: {{iconShow}}; opacity: 0.4"><path d="M4 5h16v14H4zM4 16l5-5 5 5 2-2 4 4M15 9h.01"></path></svg></div>
         </div>
         <span style="position: absolute; left: 20%; top: 6cqw; width: 14cqw; height: 4cqw; background: color-mix(in srgb, {{accent}} 55%, transparent); transform: rotate(-12deg)"></span>
         <span style="position: absolute; right: 18%; top: 11cqw; width: 14cqw; height: 4cqw; background: color-mix(in srgb, {{accent}} 55%, transparent); transform: rotate(10deg)"></span>
@@ -234,13 +242,16 @@ body{margin:0}
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"layout":{"editor":"enum","options":["centro","foto-topo","foto-fundo","moldura","fina","dividido","editorial","arco","polaroid","revista","minimal","botanico","deco","aurora","colagem"],"default":"arco"},"bg":{"editor":null},"fg":{"editor":null},"accent":{"editor":null},"ph":{"editor":null},"btnFg":{"editor":null},"font":{"editor":null},"bodyFont":{"editor":null},"weight":{"editor":null},"fstyle":{"editor":null},"kicker":{"editor":null},"titulo":{"editor":null},"data":{"editor":null},"btnRadius":{"editor":null},"titleScale":{"editor":null},"aspect":{"editor":null},"$preview":{"width":300,"height":375}}'>
+<script type="text/x-dc" data-dc-script data-props='{"layout":{"editor":"enum","options":["centro","foto-topo","foto-fundo","moldura","fina","dividido","editorial","arco","polaroid","revista","minimal","botanico","deco","aurora","colagem"],"default":"arco"},"bg":{"editor":null},"fg":{"editor":null},"accent":{"editor":null},"ph":{"editor":null},"btnFg":{"editor":null},"font":{"editor":null},"bodyFont":{"editor":null},"weight":{"editor":null},"fstyle":{"editor":null},"kicker":{"editor":null},"titulo":{"editor":null},"data":{"editor":null},"btnRadius":{"editor":null},"titleScale":{"editor":null},"aspect":{"editor":null},"photo":{"editor":null},"$preview":{"width":300,"height":375}}'>
 class Component extends DCLogic {
   renderVals() {
     const p = this.props;
     const layout = p.layout ?? 'arco';
     const scale = Number(p.titleScale ?? 1) || 1;
+    // foto enviada (capa do convite): ocupa o espaço de foto do layout; nos layouts só de letras, vira um retrato redondo
+    const photo = /^(https?:|blob:|data:image\/|\/)/i.test(String(p.photo || '')) ? String(p.photo) : '';
     return {
+      hasPhoto: !!photo, photoBg: photo ? 'url("' + photo.replace(/["\\]/g, '') + '")' : 'none', iconShow: photo ? 'none' : 'block',
       isCentro: layout === 'centro',
       isFotoTopo: layout === 'foto-topo',
       isFotoFundo: layout === 'foto-fundo',

@@ -584,7 +584,8 @@ class Component extends DCLogic {
       onSort: (e) => { const v = e.target.value; this.setState({ sort: v }); try { localStorage.setItem('ci:lista', JSON.stringify({ sort: v })); } catch (err) {} },
       clearFilters: () => this.setState({ filter: 'Todos', query: '' }),
       newHref: '#/Novo',
-      startNew: () => { try { sessionStorage.removeItem('ci:novo'); } catch (e) {} },
+      // "Novo convite" começa do zero (o rascunho da criação fica guardado só enquanto não termina)
+      startNew: () => { api.local.set('ci:criar', null); },
       hasError: !!st.error, error: st.error,
       reload: () => this.load(),
       isNone: !loading && !st.error && n === 0 && (!client || !!u.self),

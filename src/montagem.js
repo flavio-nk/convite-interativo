@@ -10,9 +10,37 @@ export const KINDS = {
   cha: { label: 'Chá de bebê', kicker: 'Chá de bebê', phrase: 'Venha celebrar a chegada do nosso bebê!', names: 'Nome do bebê (ou dos pais)', ph: 'Ex.: Theo', title: (n) => 'Chá de bebê de ' + n },
   formatura: { label: 'Formatura', kicker: 'Formatura', phrase: 'Celebre essa conquista com a gente!', names: 'Nome da turma ou do formando', ph: 'Ex.: Medicina 2027', title: (n) => 'Formatura ' + n },
   corporativo: { label: 'Corporativo', kicker: 'Evento', phrase: 'Contamos com a sua presença.', names: 'Nome do evento', ph: 'Ex.: Encontro de parceiros', title: (n) => n },
+  confraternizacao: { label: 'Confraternização', kicker: 'Confraternização', phrase: 'Vamos celebrar juntos!', names: 'Nome da confraternização', ph: 'Ex.: Fim de ano da equipe', title: (n) => n },
   religioso: { label: 'Religioso', kicker: 'Celebração', phrase: 'Participe deste momento especial conosco.', names: 'Nome do evento ou da pessoa', ph: 'Ex.: Batizado da Alice', title: (n) => n },
   outro: { label: 'Outro', kicker: 'Convite', phrase: '', names: 'Nome do convite', ph: 'Ex.: Festa de fim de ano', title: (n) => n }
 };
+
+// Estilos que o cliente pode escolher na criação (mesmas chaves de api.design; o servidor confere por aqui)
+export const STYLE = {
+  layouts: ['centro', 'foto-topo', 'foto-fundo', 'moldura', 'fina', 'dividido', 'editorial', 'arco', 'polaroid', 'revista', 'minimal', 'botanico', 'deco', 'aurora', 'colagem'],
+  anims: ['envelope', 'cortina', 'portas', 'lacre', 'presente', 'livro', 'iris', 'neblina', 'dobradura', 'ingresso', 'raspadinha', 'confete', 'baloes', 'petalas', 'persiana', 'polaroid', 'monograma', 'nenhuma'],
+  bodies: ['jakarta', 'josefin', 'cormorant'],
+  fx: ['nenhum', 'brilhos', 'petalas', 'confete', 'bolhas', 'neve', 'coracoes', 'estrelas'],
+  colors: ['bg', 'fg', 'accent', 'btnFg', 'paper', 'ph'],
+  // blocos com texto que dá para reescrever na criação
+  textTypes: ['titulo', 'texto', 'botao', 'orientacoes', 'programacao', 'frase', 'mapa']
+};
+
+// chave de um texto do convite: página/bloco:tipo (o tipo evita aplicar o texto num bloco diferente de outro visual)
+export function textKey(page, block) {
+  // a capa livre (Save the Date) tem outros blocos nas mesmas posições: chave própria
+  return (page.free ? page.id + '-livre' : page.id) + '/' + block.id + ':' + block.type;
+}
+
+// Aplica as personalizações de estilo de um visual (cores, letras, capa, abertura, efeito) ao tema
+export function styleTheme(theme, st) {
+  const th = Object.assign({}, theme);
+  if (!st) return th;
+  if (st.colors) for (const k of STYLE.colors) if (st.colors[k]) th[k] = st.colors[k];
+  for (const k of ['layout', 'fontKey', 'bodyKey', 'anim', 'fx']) if (st[k]) th[k] = st[k];
+  if (typeof st.italic === 'boolean') th.italic = st.italic;
+  return th;
+}
 
 const WDL = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
 const MOL = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
@@ -174,13 +202,17 @@ export function pages(it, opts) {
 
 const MUSIC = ['valsa', 'caixinha', 'festa'];
 
-// Convite completo a partir de um pedido de cliente (já validado) e de um tema do catálogo (formato salvo).
-export function fromOrder(order, theme, now) {
+// Convite completo a partir de um pedido (já validado) e de um tema (formato salvo).
+// themeId: o visual (as personalizações de capa, cores, letras e abertura são por visual).
+// order.custom: { byTheme: { <visual>: { layout, fontKey, bodyKey, italic, anim, fx, colors } }, kicker, headline, texts, musicFile }
+export function fromOrder(order, theme, now, themeId) {
   const kind = KINDS[order.kind] ? order.kind : 'outro';
   const K = KINDS[kind];
   const names = String(order.names || '').trim();
-  const th = Object.assign({}, theme);
+  const cu = order.custom || {};
+  let th = Object.assign({}, theme);
   if (order.palette) Object.assign(th, order.palette);
+  th = styleTheme(th, cu.byTheme && themeId ? cu.byTheme[themeId] : null);
   const setup = {
     kind, names, place: order.place || '', address: order.address || '', placeUrl: order.placeUrl || '', rsvp: order.rsvp !== false, full: true,
     phrase: order.phrase || '', dress: order.dress || '', notes: order.notes || '', program: order.program || '', gifts: order.gifts || '',
@@ -190,12 +222,23 @@ export function fromOrder(order, theme, now) {
   const main = order.photos && order.photos.main;
   return {
     title: names ? K.title(names) : 'Pedido de ' + (order.contact && order.contact.name ? order.contact.name : 'cliente'),
-    kicker: th.openKicker || K.kicker || th.kicker || 'Convite',
+    kicker: String(cu.kicker || '').trim() || th.openKicker || K.kicker || th.kicker || 'Convite',
     coverTitle: names || 'Título do evento',
     status: 'rascunho',
     theme: th, themeBase: th, eventDate, setup,
-    opening: Object.assign({ headline: 'Você recebeu um convite', title: '', subtitle: '', hint: '', trigger: 'toque', initials: '' }, main && main.url ? { photoUrl: main.url } : {}),
-    music: { kind: MUSIC.includes(order.music) ? 'biblioteca' : 'nenhuma', preset: MUSIC.includes(order.music) ? order.music : 'valsa', fileUrl: '', fileName: '', link: '', volume: 70, loop: true },
-    pages: pages({ setup, sample: names, starter: th.starter, eventDate }, { when: whenText(order.day, order.time), deadline: setup.rsvp ? deadlineOf(order.day, now) : null, dots: dotsOf(order.day) })
+    opening: Object.assign({ headline: String(cu.headline || '').trim() || 'Você recebeu um convite', title: '', subtitle: '', hint: '', trigger: 'toque', initials: '' }, main && main.url ? { photoUrl: main.url } : {}),
+    music: cu.musicFile && cu.musicFile.url
+      ? { kind: 'arquivo', preset: 'valsa', fileUrl: cu.musicFile.url, fileName: cu.musicFile.name || '', link: '', volume: 70, loop: true }
+      : { kind: MUSIC.includes(order.music) ? 'biblioteca' : 'nenhuma', preset: MUSIC.includes(order.music) ? order.music : 'valsa', fileUrl: '', fileName: '', link: '', volume: 70, loop: true },
+    pages: applyTexts(pages({ setup, sample: names, starter: th.starter, eventDate }, { when: whenText(order.day, order.time), deadline: setup.rsvp ? deadlineOf(order.day, now) : null, dots: dotsOf(order.day) }), cu.texts)
   };
+}
+
+// Textos reescritos na criação (chave página/bloco:tipo); os outros continuam automáticos
+export function applyTexts(list, texts) {
+  if (!texts) return list;
+  return list.map((p) => Object.assign({}, p, { blocks: p.blocks.map((b) => {
+    const k = textKey(p, b);
+    return Object.prototype.hasOwnProperty.call(texts, k) && STYLE.textTypes.indexOf(b.type) !== -1 ? Object.assign({}, b, { text: String(texts[k]) }) : b;
+  }) }));
 }

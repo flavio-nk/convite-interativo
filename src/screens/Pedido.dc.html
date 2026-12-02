@@ -14,16 +14,20 @@ body{margin:0;background:#F6F4F1}
 button,input,select,textarea{font-family:inherit}
 .pd-in{width:100%;box-sizing:border-box;min-height:48px;padding:10px 14px;border-radius:12px;border:1px solid #D9D4CC;background:#FFFFFF;color:#1B1916;font-size:16px}
 textarea.pd-in{min-height:96px;line-height:1.45;resize:vertical}
+textarea.pd-tx{min-height:52px}
 .pd-in:focus{outline:2px solid #5B3FD6;outline-offset:1px;border-color:#5B3FD6}
 .pd-lbl{display:block;font-weight:700;font-size:14px;margin-bottom:6px;color:#1B1916}
 .pd-opt{font-weight:500;color:#6B655C}
 .pd-help{display:block;margin-top:6px;font-size:13px;color:#6B655C}
 .pd-card{background:#FFFFFF;border:1px solid #E7E2DA;border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:16px}
+.pd-h2{margin:0;font-size:17px}
+.pd-sub{margin:2px 0 0;font-size:14px;color:#6B655C}
 .pd-type:hover{border-color:#B9B1A5}
-.pd-type:focus-visible,.pd-btn:focus-visible,.pd-theme:focus-visible,.pd-up:focus-within{outline:2px solid #5B3FD6;outline-offset:2px}
+.pd-type:focus-visible,.pd-btn:focus-visible,.pd-theme:focus-visible,.pd-up:focus-within,.pd-pick:focus-visible,.pd-link:focus-visible{outline:2px solid #5B3FD6;outline-offset:2px}
 .pd-btn{min-height:50px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 24px;border-radius:12px;border:0;background:#5B3FD6;color:#FFFFFF;font-weight:700;font-size:16px;cursor:pointer}
 .pd-btn[disabled]{opacity:.6;cursor:default}
 .pd-ghost{min-height:50px;display:inline-flex;align-items:center;gap:6px;padding:0 10px;border:0;background:transparent;color:#3D3A35;font-weight:600;font-size:15px;cursor:pointer}
+.pd-link{min-height:36px;padding:0 4px;border:0;background:transparent;color:#4A32C4;font-weight:600;font-size:14px;text-decoration:underline;cursor:pointer}
 .pd-up{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:120px;border-radius:14px;border:1.5px dashed #C9C1B5;background:#FBFAF8;color:#3D3A35;font-weight:600;font-size:14px;cursor:pointer;text-align:center;padding:12px;box-sizing:border-box}
 .pd-up:hover{border-color:#5B3FD6;background:#F7F4FF}
 .pd-up input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
@@ -34,6 +38,11 @@ textarea.pd-in{min-height:96px;line-height:1.45;resize:vertical}
 .pd-chip:focus-visible,.pd-fab:focus-visible,.pd-pvx:focus-visible{outline:2px solid #5B3FD6;outline-offset:2px}
 .pd-fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:30;min-height:52px;padding:0 18px 0 8px;border-radius:999px;border:0;background:#1B1916;color:#FFFFFF;font-weight:700;font-size:15px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 30px rgba(27,25,22,.35);cursor:pointer}
 .pd-pvx:hover{background:rgba(255,255,255,.14)}
+.pd-pick{position:relative;border-radius:14px;background:#FFFFFF;cursor:pointer;color:#1B1916;text-align:left}
+.pd-pick:hover{border-color:#B9B1A5}
+.pd-color{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 10px;border-radius:12px;border:1px solid #D9D4CC;background:#FFFFFF;cursor:pointer;font-weight:600;font-size:14px}
+.pd-color input{width:40px;height:34px;padding:0;border:0;background:transparent;cursor:pointer;flex:none}
+.pd-color:focus-within{outline:2px solid #5B3FD6;outline-offset:1px}
 @media (prefers-reduced-motion:reduce){.pd-pulse{animation:none!important}}
 @keyframes pdpulse{0%{box-shadow:0 0 0 0 rgba(91,63,214,.55)}100%{box-shadow:0 0 0 12px rgba(91,63,214,0)}}
 .pd-pulse{animation:pdpulse 1.2s ease-out 1}
@@ -42,10 +51,18 @@ textarea.pd-in{min-height:96px;line-height:1.45;resize:vertical}
 <div style="min-height: 100vh; background: #F6F4F1; color: #1B1916; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.5">
   <header style="background: #FFFFFF; border-bottom: 1px solid #E7E2DA; position: sticky; top: 0; z-index: 10">
     <div style="max-width: {{headerMax}}; margin: 0 auto; padding: 12px 16px; box-sizing: border-box">
-      <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap">
-        <strong style="font-size: 16px">Pedido de convite digital</strong>
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap">
+        <span style="display: flex; align-items: center; gap: 6px">
+          <sc-if value="{{plat}}" hint-placeholder-val="{{ false }}">
+            <a href="{{backHref}}" data-testid="pd-sair" style="display: inline-flex; align-items: center; gap: 4px; min-height: 40px; color: #3D3A35; font-weight: 600; font-size: 14px; text-decoration: none; margin-right: 6px">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+              {{backLabel}}
+            </a>
+          </sc-if>
+          <strong style="font-size: 16px">{{headTitle}}</strong>
+        </span>
         <sc-if value="{{showSteps}}" hint-placeholder-val="{{ true }}">
-          <span data-testid="pd-etapa" style="font-size: 13px; color: #6B655C">Etapa {{stepNum}} de 5 · {{stepName}}</span>
+          <span data-testid="pd-etapa" style="font-size: 13px; color: #6B655C">Etapa {{stepNum}} de {{stepTotal}} · {{stepName}}</span>
         </sc-if>
       </div>
       <sc-if value="{{showSteps}}" hint-placeholder-val="{{ true }}">
@@ -60,12 +77,12 @@ textarea.pd-in{min-height:96px;line-height:1.45;resize:vertical}
     <sc-if value="{{s1}}" hint-placeholder-val="{{ true }}">
       <div>
         <h1 style="margin: 0; font-size: 28px; line-height: 1.2; font-weight: 800; letter-spacing: -0.02em">Conte sobre o seu evento</h1>
-        <p style="margin: 8px 0 0; color: #6B655C">Em 5 passos rápidos você mostra como quer o convite e {{liveHint}} Com isso, montamos uma primeira versão e combinamos os ajustes pelo WhatsApp.</p>
+        <p style="margin: 8px 0 0; color: #6B655C">{{intro}}</p>
       </div>
       <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0">
         <legend style="font-weight: 700; font-size: 15px; margin-bottom: 10px; padding: 0">Que tipo de evento?</legend>
         <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px">
-          <sc-for list="{{types}}" as="t" hint-placeholder-count="8">
+          <sc-for list="{{types}}" as="t" hint-placeholder-count="9">
             <button type="button" class="pd-type" onClick="{{t.pick}}" aria-pressed="{{t.on}}" data-kind="{{t.key}}" style="min-height: 72px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border-radius: 14px; border: {{t.border}}; background: {{t.bg}}; color: #1B1916; font-weight: 600; font-size: 14px; cursor: pointer; padding: 8px">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5B3FD6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.icon}}"></path></svg>
               {{t.label}}
@@ -113,7 +130,7 @@ textarea.pd-in{min-height:96px;line-height:1.45;resize:vertical}
     <sc-if value="{{s2}}" hint-placeholder-val="{{ false }}">
       <div>
         <h1 style="margin: 0; font-size: 28px; line-height: 1.2; font-weight: 800; letter-spacing: -0.02em">Escolha o visual</h1>
-        <p style="margin: 8px 0 0; color: #6B655C">Marque de 1 a 3 visuais de que você mais gostou. Cada um vira uma versão do seu convite, já com os seus dados; depois a gente ajusta cores, letras e detalhes.</p>
+        <p style="margin: 8px 0 0; color: #6B655C">{{visualIntro}}</p>
       </div>
       <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px">
         <strong data-testid="pd-escolhidos" style="font-size: 15px">{{pickLabel}}</strong>
@@ -125,36 +142,18 @@ textarea.pd-in{min-height:96px;line-height:1.45;resize:vertical}
         <sc-for list="{{themes}}" as="t" hint-placeholder-count="6">
           <button type="button" class="pd-theme" onClick="{{t.pick}}" aria-pressed="{{t.pressed}}" data-theme="{{t.id}}" aria-label="Visual {{t.name}}" style="position: relative; text-align: left; padding: 8px; border-radius: 16px; border: 2px solid {{t.ring}}; background: #FFFFFF; cursor: pointer; display: flex; flex-direction: column; gap: 8px; color: #1B1916">
             <span style="display: block; width: 100%; border-radius: 10px; overflow: hidden; border: 1px solid #EFEBE5">
-              <dc-import name="CapaPreview" layout="{{t.layout}}" bg="{{t.bg}}" fg="{{t.fg}}" accent="{{t.accent}}" ph="{{t.ph}}" btn-fg="{{t.btnFg}}" font="{{t.font}}" body-font="{{t.bodyFont}}" weight="{{t.weight}}" fstyle="{{t.fstyle}}" kicker="{{t.kicker}}" titulo="{{t.sample}}" data="{{t.date}}" btn-radius="{{t.radius}}" title-scale="{{t.ts}}" aspect="4 / 5" hint-size="100%,220px"></dc-import>
+              <dc-import name="CapaPreview" layout="{{t.layout}}" bg="{{t.bg}}" fg="{{t.fg}}" accent="{{t.accent}}" ph="{{t.ph}}" btn-fg="{{t.btnFg}}" font="{{t.font}}" body-font="{{t.bodyFont}}" weight="{{t.weight}}" fstyle="{{t.fstyle}}" kicker="{{t.kicker}}" titulo="{{t.sample}}" data="{{t.date}}" btn-radius="{{t.radius}}" title-scale="{{t.ts}}" photo="{{t.photo}}" aspect="4 / 5" hint-size="100%,220px"></dc-import>
             </span>
             <span style="display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 4px 2px">
-              <strong style="font-size: 14px">{{t.name}}</strong>
+              <span style="display: flex; flex-direction: column; min-width: 0">
+                <strong style="font-size: 14px">{{t.name}}</strong>
+                <sc-if value="{{t.custom}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; color: #6B655C">Tema criado</span></sc-if>
+              </span>
               <span aria-hidden="true" style="width: 24px; height: 24px; flex: none; border-radius: 999px; border: 2px solid {{t.ring}}; background: {{t.dot}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800">{{t.mark}}</span>
             </span>
           </button>
         </sc-for>
       </div>
-      <section class="pd-card" aria-labelledby="pd-cores-t">
-        <div>
-          <h2 id="pd-cores-t" style="margin: 0; font-size: 17px">Já tem cores definidas? <span class="pd-opt" style="font-size: 14px">(opcional)</span></h2>
-          <p style="margin: 4px 0 0; font-size: 14px; color: #6B655C">Envie uma foto de referência (a paleta da festa, a decoração, um convite de que gostou). Usamos as cores dela em todas as versões.</p>
-        </div>
-        <sc-if value="{{hasPalette}}" hint-placeholder-val="{{ false }}">
-          <div data-testid="pd-paleta" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
-            <sc-for list="{{paletteSw}}" as="c" hint-placeholder-count="4">
-              <span title="{{c}}" style="width: 36px; height: 36px; border-radius: 10px; border: 1px solid rgba(0,0,0,.12); background: {{c}}"></span>
-            </sc-for>
-            <button type="button" class="pd-ghost" onClick="{{clearPalette}}" style="min-height: 40px; text-decoration: underline">Usar as cores dos visuais</button>
-          </div>
-        </sc-if>
-        <sc-if value="{{noPalette}}" hint-placeholder-val="{{ true }}">
-          <label class="pd-up" style="min-height: 64px; flex-direction: row">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r="1.5"></circle><circle cx="17.5" cy="10.5" r="1.5"></circle><circle cx="8.5" cy="7.5" r="1.5"></circle><circle cx="6.5" cy="12.5" r="1.5"></circle><path d="M12 2a10 10 0 0 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A5.6 5.6 0 0 0 22 9.8C22 5.5 17.5 2 12 2Z"></path></svg>
-            {{paletteLabel}}
-            <input id="pd-paleta-foto" type="file" accept="image/*" onChange="{{onPaletteFile}}" aria-label="Foto de referência das cores">
-          </label>
-        </sc-if>
-      </section>
     </sc-if>
 
     <sc-if value="{{s3}}" hint-placeholder-val="{{ false }}">
@@ -164,8 +163,8 @@ textarea.pd-in{min-height:96px;line-height:1.45;resize:vertical}
       </div>
       <section class="pd-card" aria-labelledby="pd-f1">
         <div>
-          <h2 id="pd-f1" style="margin: 0; font-size: 17px">Foto principal</h2>
-          <p style="margin: 2px 0 0; font-size: 14px; color: #6B655C">{{mainHelp}}</p>
+          <h2 id="pd-f1" class="pd-h2">Foto principal</h2>
+          <p class="pd-sub">{{mainHelp}}</p>
         </div>
         <sc-if value="{{ph.main.has}}" hint-placeholder-val="{{ false }}">
           <div data-testid="pd-foto-principal" style="position: relative; width: 180px; max-width: 100%; aspect-ratio: 4 / 5; border-radius: 14px; overflow: hidden; background: #EFEBE5">
@@ -183,8 +182,8 @@ textarea.pd-in{min-height:96px;line-height:1.45;resize:vertical}
       </section>
       <section class="pd-card" aria-labelledby="pd-f2">
         <div>
-          <h2 id="pd-f2" style="margin: 0; font-size: 17px">Galeria <span class="pd-opt" style="font-size: 14px">(até 10 fotos)</span></h2>
-          <p style="margin: 2px 0 0; font-size: 14px; color: #6B655C">Momentos especiais para uma página de fotos no convite.</p>
+          <h2 id="pd-f2" class="pd-h2">Galeria <span class="pd-opt" style="font-size: 14px">(até 10 fotos)</span></h2>
+          <p class="pd-sub">Momentos especiais para uma página de fotos no convite.</p>
         </div>
         <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px">
           <sc-for list="{{ph.gallery}}" as="g" hint-placeholder-count="3">
@@ -204,8 +203,8 @@ textarea.pd-in{min-height:96px;line-height:1.45;resize:vertical}
       </section>
       <section class="pd-card" aria-labelledby="pd-f3">
         <div>
-          <h2 id="pd-f3" style="margin: 0; font-size: 17px">Foto do local</h2>
-          <p style="margin: 2px 0 0; font-size: 14px; color: #6B655C">Aparece junto com o endereço, para os convidados reconhecerem o lugar.</p>
+          <h2 id="pd-f3" class="pd-h2">Foto do local</h2>
+          <p class="pd-sub">Aparece junto com o endereço, para os convidados reconhecerem o lugar.</p>
         </div>
         <sc-if value="{{ph.venue.has}}" hint-placeholder-val="{{ false }}">
           <div data-testid="pd-foto-local" style="position: relative; width: 260px; max-width: 100%; aspect-ratio: 2.6; border-radius: 14px; overflow: hidden; background: #EFEBE5">
@@ -226,17 +225,219 @@ textarea.pd-in{min-height:96px;line-height:1.45;resize:vertical}
       </sc-if>
     </sc-if>
 
+
     <sc-if value="{{s4}}" hint-placeholder-val="{{ false }}">
       <div>
-        <h1 style="margin: 0; font-size: 28px; line-height: 1.2; font-weight: 800; letter-spacing: -0.02em">Textos e detalhes</h1>
-        <p style="margin: 8px 0 0; color: #6B655C">Preencha só o que fizer sentido para o seu evento. O que ficar em branco não entra no convite.</p>
+        <h1 style="margin: 0; font-size: 28px; line-height: 1.2; font-weight: 800; letter-spacing: -0.02em">Capa e abertura</h1>
+        <p style="margin: 8px 0 0; color: #6B655C">A capa é a primeira coisa que o convidado vê. Escolha o desenho, os textos de destaque e a animação que abre o convite.</p>
       </div>
-      <section class="pd-card" aria-label="Textos">
+      <sc-if value="{{showVersionPick}}" hint-placeholder-val="{{ false }}">
+        <div role="group" aria-label="Versão em ajuste" data-testid="pd-ajuste-versoes" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 14px; background: #F1EDFF">
+          <span style="font-size: 14px; font-weight: 600; color: #3D2C8C; margin-right: 4px">Ajustando a versão:</span>
+          <sc-for list="{{editVersions}}" as="v" hint-placeholder-count="2">
+            <button type="button" class="pd-chip" data-testid="pd-ajuste-versao" onClick="{{v.pick}}" aria-pressed="{{v.on}}" style="border: {{v.border}}; background: {{v.bg}}; color: {{v.fg}}">{{v.label}}</button>
+          </sc-for>
+          <span style="flex-basis: 100%; font-size: 13px; color: #4F4670">Capa, abertura, cores e letras valem só para a versão marcada. Textos e música valem para todas.</span>
+        </div>
+      </sc-if>
+      <section class="pd-card" aria-labelledby="pd-capa-t">
+        <div>
+          <h2 id="pd-capa-t" class="pd-h2">Desenho da capa</h2>
+          <p class="pd-sub">{{layoutHelp}}</p>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px">
+          <sc-for list="{{layoutOpts}}" as="l" hint-placeholder-count="6">
+            <button type="button" class="pd-pick" onClick="{{l.pick}}" aria-pressed="{{l.on}}" data-layout="{{l.key}}" aria-label="Capa {{l.label}}" style="padding: 6px; border: 2px solid {{l.ring}}; display: flex; flex-direction: column; gap: 6px">
+              <span style="display: block; width: 100%; border-radius: 8px; overflow: hidden; border: 1px solid #EFEBE5">
+                <dc-import name="CapaPreview" layout="{{l.key}}" bg="{{cv.bg}}" fg="{{cv.fg}}" accent="{{cv.accent}}" ph="{{cv.ph}}" btn-fg="{{cv.btnFg}}" font="{{cv.font}}" body-font="{{cv.bodyFont}}" weight="{{cv.weight}}" fstyle="{{cv.fstyle}}" kicker="{{cv.kicker}}" titulo="{{cv.title}}" data="{{cv.date}}" btn-radius="{{cv.radius}}" title-scale="{{cv.ts}}" photo="{{cv.photo}}" aspect="4 / 5" hint-size="100%,150px"></dc-import>
+              </span>
+              <span style="font-size: 13px; font-weight: 700; padding: 0 2px 2px">{{l.label}}</span>
+            </button>
+          </sc-for>
+        </div>
+      </section>
+      <section class="pd-card" aria-label="Textos da capa">
+        <div>
+          <label class="pd-lbl" for="pd-kicker">Chamada <span class="pd-opt">(acima do nome)</span></label>
+          <input class="pd-in" id="pd-kicker" value="{{cu.kicker}}" onInput="{{onKicker}}" placeholder="{{kickerPh}}" maxlength="40">
+          <span class="pd-help">Em branco, usamos “{{kickerPh}}”.</span>
+        </div>
         <div>
           <label class="pd-lbl" for="pd-frase">Frase da capa <span class="pd-opt">(opcional)</span></label>
           <input class="pd-in" id="pd-frase" value="{{f.phrase}}" onInput="{{on.phrase}}" placeholder="{{phrasePh}}" maxlength="200">
           <span class="pd-help">{{phraseHelp}}</span>
         </div>
+      </section>
+      <section class="pd-card" aria-labelledby="pd-abre-t">
+        <div style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px">
+          <div>
+            <h2 id="pd-abre-t" class="pd-h2">Abertura</h2>
+            <p class="pd-sub">A animação que o convidado vê ao tocar no convite.</p>
+          </div>
+          <button type="button" class="pd-chip" data-testid="pd-ver-abertura" onClick="{{watchOpening}}" disabled="{{noOpening}}" style="border: 1px solid #D9D4CC; background: #FFFFFF; color: #1B1916">Ver a abertura</button>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px">
+          <sc-for list="{{animOpts}}" as="a" hint-placeholder-count="6">
+            <button type="button" class="pd-pick" onClick="{{a.pick}}" aria-pressed="{{a.on}}" data-anim="{{a.key}}" title="{{a.desc}}" style="min-height: 52px; padding: 8px 10px; border: 2px solid {{a.ring}}; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5B3FD6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="{{a.icon}}"></path></svg>
+              {{a.label}}
+            </button>
+          </sc-for>
+        </div>
+        <div>
+          <label class="pd-lbl" for="pd-headline">Frase da abertura</label>
+          <input class="pd-in" id="pd-headline" value="{{cu.headline}}" onInput="{{onHeadline}}" placeholder="Você recebeu um convite" maxlength="80">
+          <span class="pd-help">Aparece antes de o convite abrir.</span>
+        </div>
+        <div>
+          <label class="pd-lbl" for="pd-fx">Efeito de fundo</label>
+          <select class="pd-in" id="pd-fx" value="{{cv.fx}}" onChange="{{onFx}}">
+            <sc-for list="{{fxOpts}}" as="x" hint-placeholder-count="4">
+              <option value="{{x.key}}">{{x.label}}</option>
+            </sc-for>
+          </select>
+        </div>
+      </section>
+      <section class="pd-card" aria-labelledby="pd-mus-t">
+        <div>
+          <h2 id="pd-mus-t" class="pd-h2">Música de fundo</h2>
+          <p class="pd-sub">Toca enquanto o convidado vê o convite (ele pode desligar).</p>
+        </div>
+        <div>
+          <label class="pd-lbl" for="pd-musica">Música</label>
+          <select class="pd-in" id="pd-musica" value="{{musicSel}}" onChange="{{onMusic}}">
+            <option value="">Sem música</option>
+            <option value="valsa">Valsa suave</option>
+            <option value="caixinha">Caixinha de música</option>
+            <option value="festa">Festa animada</option>
+            <option value="arquivo">Minha música (enviar arquivo)</option>
+          </select>
+        </div>
+        <sc-if value="{{musicFileHas}}" hint-placeholder-val="{{ false }}">
+          <div data-testid="pd-musica-enviada" style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: #F6F4F1">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5B3FD6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
+            <span style="flex: 1 1 auto; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{musicFileName}}</span>
+            <button type="button" class="pd-link" onClick="{{removeMusicFile}}">Remover</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{musicFileAsk}}" hint-placeholder-val="{{ false }}">
+          <label class="pd-up" style="min-height: 72px; flex-direction: row">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 21h14"></path></svg>
+            {{musicUpLabel}}
+            <input id="pd-musica-arquivo" type="file" accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav" onChange="{{onMusicFile}}" aria-label="Enviar a música (MP3, M4A, OGG ou WAV)" disabled="{{ph.busy}}">
+          </label>
+          <span class="pd-help">MP3, M4A, OGG ou WAV, até 10 MB. Use só músicas que você tem o direito de usar.</span>
+        </sc-if>
+        <sc-if value="{{musicError}}" hint-placeholder-val="{{ false }}">
+          <p role="alert" style="margin: 0; padding: 10px 12px; border-radius: 10px; background: #FDECEA; color: #8C1D13; font-size: 14px">{{musicErrorText}}</p>
+        </sc-if>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{s5}}" hint-placeholder-val="{{ false }}">
+      <div>
+        <h1 style="margin: 0; font-size: 28px; line-height: 1.2; font-weight: 800; letter-spacing: -0.02em">Cores e letras</h1>
+        <p style="margin: 8px 0 0; color: #6B655C">Use uma paleta pronta, escolha cada cor ou tire as cores de uma foto. Depois, a letra do título e dos textos.</p>
+      </div>
+      <sc-if value="{{showVersionPick}}" hint-placeholder-val="{{ false }}">
+        <div role="group" aria-label="Versão em ajuste" data-testid="pd-ajuste-versoes" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 14px; background: #F1EDFF">
+          <span style="font-size: 14px; font-weight: 600; color: #3D2C8C; margin-right: 4px">Ajustando a versão:</span>
+          <sc-for list="{{editVersions}}" as="v" hint-placeholder-count="2">
+            <button type="button" class="pd-chip" data-testid="pd-ajuste-versao" onClick="{{v.pick}}" aria-pressed="{{v.on}}" style="border: {{v.border}}; background: {{v.bg}}; color: {{v.fg}}">{{v.label}}</button>
+          </sc-for>
+          <span style="flex-basis: 100%; font-size: 13px; color: #4F4670">Capa, abertura, cores e letras valem só para a versão marcada. Textos e música valem para todas.</span>
+        </div>
+      </sc-if>
+      <section class="pd-card" aria-labelledby="pd-pal-t">
+        <div style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px">
+          <div>
+            <h2 id="pd-pal-t" class="pd-h2">Paletas prontas</h2>
+            <p class="pd-sub" data-testid="pd-paleta-atual">{{paletteNow}}</p>
+          </div>
+          <sc-if value="{{colorsChanged}}" hint-placeholder-val="{{ false }}">
+            <button type="button" class="pd-link" data-testid="pd-cores-originais" onClick="{{resetColors}}">Voltar às cores do visual</button>
+          </sc-if>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px">
+          <sc-for list="{{palettes}}" as="p" hint-placeholder-count="8">
+            <button type="button" class="pd-pick" onClick="{{p.pick}}" aria-pressed="{{p.on}}" data-palette="{{p.label}}" style="padding: 6px; border: 2px solid {{p.ring}}; display: flex; flex-direction: column; gap: 6px">
+              <span aria-hidden="true" style="display: flex; height: 30px; border-radius: 8px; overflow: hidden; border: 1px solid rgba(0,0,0,.1)">
+                <span style="flex: 2; background: {{p.bg}}"></span><span style="flex: 1; background: {{p.accent}}"></span><span style="flex: 1; background: {{p.fg}}"></span>
+              </span>
+              <span style="font-size: 12px; font-weight: 700">{{p.label}}</span>
+            </button>
+          </sc-for>
+        </div>
+      </section>
+      <section class="pd-card" aria-labelledby="pd-cor-t">
+        <div>
+          <h2 id="pd-cor-t" class="pd-h2">Cores do seu jeito</h2>
+          <p class="pd-sub">Toque numa cor para trocar.</p>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px">
+          <sc-for list="{{colorFields}}" as="c" hint-placeholder-count="4">
+            <label class="pd-color">
+              <input id="{{c.id}}" type="color" value="{{c.value}}" onInput="{{c.set}}" onChange="{{c.set}}">
+              <span>{{c.label}}</span>
+            </label>
+          </sc-for>
+        </div>
+        <div style="border-top: 1px solid #EFEBE5; padding-top: 14px; display: flex; flex-direction: column; gap: 10px">
+          <div>
+            <strong style="font-size: 15px">Já tem cores definidas?</strong>
+            <p class="pd-sub">Envie uma foto de referência (a paleta da festa, a decoração, um convite de que gostou). Usamos as cores dela {{paletteScope}}.</p>
+          </div>
+          <sc-if value="{{hasPalette}}" hint-placeholder-val="{{ false }}">
+            <div data-testid="pd-paleta" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+              <sc-for list="{{paletteSw}}" as="c" hint-placeholder-count="4">
+                <span title="{{c}}" style="width: 36px; height: 36px; border-radius: 10px; border: 1px solid rgba(0,0,0,.12); background: {{c}}"></span>
+              </sc-for>
+              <button type="button" class="pd-ghost" onClick="{{clearPalette}}" style="min-height: 40px; text-decoration: underline">Usar as cores dos visuais</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{noPalette}}" hint-placeholder-val="{{ true }}">
+            <label class="pd-up" style="min-height: 64px; flex-direction: row">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r="1.5"></circle><circle cx="17.5" cy="10.5" r="1.5"></circle><circle cx="8.5" cy="7.5" r="1.5"></circle><circle cx="6.5" cy="12.5" r="1.5"></circle><path d="M12 2a10 10 0 0 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A5.6 5.6 0 0 0 22 9.8C22 5.5 17.5 2 12 2Z"></path></svg>
+              {{paletteLabel}}
+              <input id="pd-paleta-foto" type="file" accept="image/*" onChange="{{onPaletteFile}}" aria-label="Foto de referência das cores">
+            </label>
+          </sc-if>
+        </div>
+      </section>
+      <section class="pd-card" aria-labelledby="pd-font-t">
+        <div>
+          <h2 id="pd-font-t" class="pd-h2">Letra do título</h2>
+          <p class="pd-sub">Usada nos nomes e nos títulos das páginas.</p>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px">
+          <sc-for list="{{fontOpts}}" as="o" hint-placeholder-count="6">
+            <button type="button" class="pd-pick" onClick="{{o.pick}}" aria-pressed="{{o.on}}" data-font="{{o.key}}" style="min-height: 64px; padding: 8px 12px; border: 2px solid {{o.ring}}; display: flex; flex-direction: column; justify-content: center; gap: 2px">
+              <span style="font-family: {{o.family}}; font-weight: {{o.weight}}; font-style: {{o.fstyle}}; font-size: 20px; line-height: 1.15; overflow-wrap: anywhere">{{o.sample}}</span>
+              <span style="font-size: 12px; color: #6B655C">{{o.desc}}</span>
+            </button>
+          </sc-for>
+        </div>
+        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 600">
+          <input id="pd-italico" type="checkbox" checked="{{italicOn}}" onChange="{{toggleItalic}}" style="width: 20px; height: 20px; accent-color: #5B3FD6; flex: none">
+          Título em itálico
+        </label>
+        <div>
+          <strong style="display: block; font-size: 15px; margin-bottom: 8px">Letra dos textos</strong>
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px">
+            <sc-for list="{{bodyOpts}}" as="o" hint-placeholder-count="3">
+              <button type="button" class="pd-pick" onClick="{{o.pick}}" aria-pressed="{{o.on}}" data-body="{{o.key}}" style="min-height: 56px; padding: 8px 12px; border: 2px solid {{o.ring}}; font-family: {{o.family}}; font-size: 16px">{{o.label}}</button>
+            </sc-for>
+          </div>
+        </div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{s6}}" hint-placeholder-val="{{ false }}">
+      <div>
+        <h1 style="margin: 0; font-size: 28px; line-height: 1.2; font-weight: 800; letter-spacing: -0.02em">Textos do convite</h1>
+        <p style="margin: 8px 0 0; color: #6B655C">Preencha só o que fizer sentido para o seu evento. O que ficar em branco não entra no convite. Em seguida, revise o texto de cada página.</p>
+      </div>
+      <section class="pd-card" aria-label="Detalhes">
         <div>
           <label class="pd-lbl" for="pd-traje">Traje <span class="pd-opt">(opcional)</span></label>
           <input class="pd-in" id="pd-traje" value="{{f.dress}}" onInput="{{on.dress}}" placeholder="Ex.: esporte fino" maxlength="80">
@@ -253,20 +454,33 @@ textarea.pd-in{min-height:96px;line-height:1.45;resize:vertical}
           <label class="pd-lbl" for="pd-orient">Outras informações para os convidados <span class="pd-opt">(opcional, uma por linha)</span></label>
           <textarea class="pd-in" id="pd-orient" value="{{f.notes}}" onInput="{{on.notes}}" placeholder="Estacionamento no local&#10;Crianças são bem-vindas" maxlength="600"></textarea>
         </div>
+      </section>
+      <section class="pd-card" aria-labelledby="pd-tx-t" data-testid="pd-textos">
         <div>
-          <label class="pd-lbl" for="pd-musica">Música de fundo</label>
-          <select class="pd-in" id="pd-musica" value="{{f.music}}" onChange="{{on.music}}">
-            <option value="">Sem música</option>
-            <option value="valsa">Valsa suave</option>
-            <option value="caixinha">Caixinha de música</option>
-            <option value="festa">Festa animada</option>
-          </select>
-          <span class="pd-help">Quer uma música específica? Conte na última etapa.</span>
+          <h2 id="pd-tx-t" class="pd-h2">Texto de cada página</h2>
+          <p class="pd-sub">Os textos já vêm prontos com os seus dados. Mude o que quiser: a prévia mostra na hora.</p>
         </div>
+        <sc-for list="{{textPages}}" as="pg" hint-placeholder-count="3">
+          <fieldset style="margin: 0; padding: 14px; border: 1px solid #EFEBE5; border-radius: 14px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+            <legend style="padding: 0 6px; font-weight: 800; font-size: 15px">{{pg.name}}</legend>
+            <sc-for list="{{pg.blocks}}" as="b" hint-placeholder-count="2">
+              <div>
+                <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px">
+                  <label class="pd-lbl" for="{{b.id}}">{{b.label}}</label>
+                  <sc-if value="{{b.changed}}" hint-placeholder-val="{{ false }}">
+                    <button type="button" class="pd-link" onClick="{{b.restore}}" data-testid="pd-tx-restaurar">Usar o texto automático</button>
+                  </sc-if>
+                </div>
+                <textarea class="pd-in pd-tx" id="{{b.id}}" data-page="{{pg.id}}" value="{{b.text}}" onInput="{{b.set}}" rows="{{b.rows}}" maxlength="600"></textarea>
+                <sc-if value="{{b.hasHelp}}" hint-placeholder-val="{{ false }}"><span class="pd-help">{{b.help}}</span></sc-if>
+              </div>
+            </sc-for>
+          </fieldset>
+        </sc-for>
       </section>
     </sc-if>
 
-    <sc-if value="{{s5}}" hint-placeholder-val="{{ false }}">
+    <sc-if value="{{s7order}}" hint-placeholder-val="{{ false }}">
       <div>
         <h1 style="margin: 0; font-size: 28px; line-height: 1.2; font-weight: 800; letter-spacing: -0.02em">Para onde mandamos o convite?</h1>
         <p style="margin: 8px 0 0; color: #6B655C">{{summary}}</p>
@@ -286,7 +500,7 @@ textarea.pd-in{min-height:96px;line-height:1.45;resize:vertical}
         </div>
         <div>
           <label class="pd-lbl" for="pd-msg">Quer contar mais alguma coisa? <span class="pd-opt">(opcional)</span></label>
-          <textarea class="pd-in" id="pd-msg" value="{{f.cmsg}}" onInput="{{on.cmsg}}" placeholder="Uma música, uma ideia, um prazo…" maxlength="1000"></textarea>
+          <textarea class="pd-in" id="pd-msg" value="{{f.cmsg}}" onInput="{{on.cmsg}}" placeholder="Uma ideia, um prazo, um detalhe…" maxlength="1000"></textarea>
         </div>
         <div class="pd-hp" aria-hidden="true">
           <label for="pd-site">Não preencha</label>
@@ -294,6 +508,22 @@ textarea.pd-in{min-height:96px;line-height:1.45;resize:vertical}
         </div>
         <button type="submit" class="pd-btn" disabled="{{busy}}" data-testid="pd-enviar">{{sendLabel}}</button>
       </form>
+    </sc-if>
+
+    <sc-if value="{{s7plat}}" hint-placeholder-val="{{ false }}">
+      <div>
+        <h1 style="margin: 0; font-size: 28px; line-height: 1.2; font-weight: 800; letter-spacing: -0.02em">Tudo pronto para criar</h1>
+        <p style="margin: 8px 0 0; color: #6B655C">Confira a prévia. Ao criar, o convite abre no editor, onde você revisa os detalhes finais, publica e envia aos convidados.</p>
+      </div>
+      <section class="pd-card" aria-label="Resumo" data-testid="pd-resumo">
+        <sc-for list="{{review}}" as="r" hint-placeholder-count="5">
+          <div style="display: flex; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid #EFEBE5">
+            <span style="color: #6B655C">{{r.k}}</span>
+            <strong style="text-align: right">{{r.v}}</strong>
+          </div>
+        </sc-for>
+        <button type="button" class="pd-btn" onClick="{{create}}" disabled="{{busy}}" data-testid="pd-criar">{{createLabel}}</button>
+      </section>
     </sc-if>
 
     <sc-if value="{{done}}" hint-placeholder-val="{{ false }}">
@@ -356,7 +586,7 @@ textarea.pd-in{min-height:96px;line-height:1.45;resize:vertical}
             <button type="button" class="pd-chip" data-testid="pv-abertura" onClick="{{pv.openingReplay}}" style="border: 1px solid {{pvc.line}}; background: transparent; color: {{pvc.title}}">Ver a abertura</button>
           </sc-if>
         </div>
-        <span style="font-size: 12px; color: {{pvc.muted}}; text-align: center; max-width: 34ch">Prévia com os seus dados. Os ajustes finos de cores e textos a gente combina depois.</span>
+        <span style="font-size: 12px; color: {{pvc.muted}}; text-align: center; max-width: 34ch">Prévia com os seus dados: o que você muda aparece aqui na hora.</span>
       </div>
     </aside>
   </sc-if>
@@ -370,7 +600,7 @@ textarea.pd-in{min-height:96px;line-height:1.45;resize:vertical}
     </button>
   </sc-if>
   <sc-if value="{{pvSheet}}" hint-placeholder-val="{{ false }}">
-    <div role="dialog" aria-modal="true" aria-label="Prévia do convite" data-testid="pv-folha" onKeyDown="{{pv.onKey}}" style="position: fixed; inset: 0; z-index: 60; background: #141210; color: #FFFFFF; display: flex; flex-direction: column; align-items: center; overflow-y: auto; padding: 14px 16px calc(20px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box">
+    <div role="dialog" aria-modal="true" aria-label="Prévia do convite" data-testid="pv-folha" style="position: fixed; inset: 0; z-index: 60; background: #141210; color: #FFFFFF; display: flex; flex-direction: column; align-items: center; overflow-y: auto; padding: 14px 16px calc(20px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box">
       <button type="button" class="pd-pvx" data-testid="pv-fechar" onClick="{{pv.close}}" aria-label="Fechar a prévia" title="Fechar" style="position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border-radius: 10px; border: 0; background: transparent; color: #FFFFFF; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 2">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
       </button>
@@ -400,27 +630,50 @@ textarea.pd-in{min-height:96px;line-height:1.45;resize:vertical}
             <button type="button" class="pd-chip" data-testid="pv-abertura" onClick="{{pv.openingReplay}}" style="border: 1px solid {{pvc.line}}; background: transparent; color: {{pvc.title}}">Ver a abertura</button>
           </sc-if>
         </div>
-        <span style="font-size: 12px; color: {{pvc.muted}}; text-align: center; max-width: 34ch">Prévia com os seus dados. Os ajustes finos de cores e textos a gente combina depois.</span>
+        <span style="font-size: 12px; color: {{pvc.muted}}; text-align: center; max-width: 34ch">Prévia com os seus dados: o que você muda aparece aqui na hora.</span>
       </div>
       </div>
       <button type="button" class="pd-btn" onClick="{{pv.close}}" style="margin-top: 14px; background: #FFFFFF; color: #1B1916">Continuar preenchendo</button>
     </div>
   </sc-if>
+  <sc-if value="{{showSignup}}" hint-placeholder-val="{{ false }}">
+    <dc-import name="Cadastro" on-done="{{signupDone}}" on-close="{{signupClose}}" hint-size="100%,100%"></dc-import>
+  </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"route":{"editor":null},"$preview":{"width":420,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"route":{"editor":null},"mode":{"editor":null},"onLogin":{"editor":null},"$preview":{"width":420,"height":900}}'>
+// Passo a passo de criação do convite, com prévia ao vivo e todas as personalizações.
+// Dois usos:
+//  - pedido (link público /pedido): o cliente escolhe de 1 a 3 visuais e envia; o servidor monta as versões
+//  - plataforma (tela Novo): um visual; no fim, o convite é criado aqui mesmo e abre no editor
+// Personalizações (order.custom, veja montagem.fromOrder): capa, abertura, cores e letras por visual;
+// chamada, frase da abertura, textos das páginas e música valem para todas as versões.
+const STEPS = 7;
+const MUSIC_KEYS = ['valsa', 'caixinha', 'festa'];
 class Component extends DCLogic {
   constructor(props) {
     super(props);
+    this.plat = props.mode === 'plataforma';
+    this.draftKey = this.plat ? 'ci:criar' : 'ci:pedido';
     const blank = { kind: '', names: '', day: '', time: '', place: '', address: '', placeUrl: '', rsvp: true, phrase: '', dress: '', program: '', gifts: '', notes: '', music: '', cname: '', cphone: '', cemail: '', cmsg: '', site: '' };
-    const saved = api.local.get('ci:pedido') || {};
+    const saved = api.local.get(this.draftKey) || {};
+    // rascunho da versão anterior (5 etapas): Textos e Contato passaram a ser as etapas 6 e 7
+    let step = saved.step || 1;
+    if (!saved.v && step >= 4) step = step + 2;
+    const params = (props.route && props.route.params) || {};
+    let picks = Array.isArray(saved.picks) ? saved.picks.slice(0, this.plat ? 1 : 3) : [];
+    // tema escolhido na galeria (Temas › Usar este tema): já vem marcado
+    if (this.plat && params.tema) { picks = [String(params.tema)]; step = 1; }
     this.state = {
-      step: Math.min(5, Math.max(1, saved.step || 1)),
+      step: Math.min(STEPS, Math.max(1, step)),
       f: Object.assign(blank, saved.f || {}),
-      picks: Array.isArray(saved.picks) ? saved.picks.slice(0, 3) : [],
+      picks,
       palette: saved.palette || null,
       photos: Object.assign({ main: null, venue: null, gallery: [] }, saved.photos || {}),
-      showAll: false, uploading: 0, upPct: 0, phError: '', error: '', busy: false, done: null,
+      custom: Object.assign({ byTheme: {}, kicker: '', headline: '', texts: {}, musicFile: null }, saved.custom || {}),
+      musicAsk: false, musicErr: '',
+      customThemes: [],
+      showAll: false, uploading: 0, upPct: 0, phError: '', error: '', busy: false, done: null, signup: false,
       // prévia ao vivo: versão mostrada, página pedida (pela parte do formulário em uso), abertura e tamanho da tela
       pvIdx: 0, pvPage: 'capa', pvKey: 0, pvReplay: 0, pvOpen: false, pvPulse: 0,
       vw: typeof window !== 'undefined' ? window.innerWidth : 1280, vh: typeof window !== 'undefined' ? window.innerHeight : 900
@@ -428,7 +681,7 @@ class Component extends DCLogic {
   }
 
   componentDidMount() {
-    api.me().catch(() => {});
+    api.me().then(() => this.loadCustomThemes()).catch(() => {});
     this.onResize = () => this.setState({ vw: window.innerWidth, vh: window.innerHeight });
     window.addEventListener('resize', this.onResize);
     // Esc fecha a prévia em tela cheia (celular)
@@ -442,6 +695,14 @@ class Component extends DCLogic {
     clearTimeout(this.pulseT);
   }
 
+  logged() { return !!(api.config() && api.config().logged); }
+
+  // temas criados pela equipe (só na plataforma, com conta)
+  loadCustomThemes() {
+    if (!this.plat || !this.logged()) return;
+    api.listThemes().then((list) => this.setState({ customThemes: (list || []).map((c) => api.catalogo.customTheme(c)) })).catch(() => {});
+  }
+
   openPreview() {
     this.setState({ pvOpen: true });
     setTimeout(() => { const x = document.querySelector('[data-testid="pv-fechar"]'); if (x) x.focus(); }, 60);
@@ -451,11 +712,21 @@ class Component extends DCLogic {
     setTimeout(() => { const b = document.querySelector('[data-testid="pv-abrir"]'); if (b) b.focus(); }, 60);
   }
 
+  // ---------- visuais ----------
+  themeObj(id) {
+    if (!id) return null;
+    if (String(id).indexOf('custom:') === 0) return this.state.customThemes.find((x) => x.id === id) || null;
+    return api.catalogo.themeById(id) || null;
+  }
+
   // ---------- prévia ao vivo ----------
   // Página do convite onde cada campo aparece (a prévia vai até ela enquanto a pessoa preenche)
   pageOf(id) {
+    id = String(id || '');
+    if (id.indexOf('pd-tx-') === 0) return id.split('-')[2] || null;
     return {
-      'pd-names': 'capa', 'pd-day': 'capa', 'pd-time': 'capa', 'pd-frase': 'capa', 'pd-musica': 'capa', 'pd-foto-principal': 'capa', 'pd-paleta-foto': 'capa',
+      'pd-names': 'capa', 'pd-day': 'capa', 'pd-time': 'capa', 'pd-frase': 'capa', 'pd-kicker': 'capa', 'pd-headline': 'capa', 'pd-fx': 'capa',
+      'pd-musica': 'capa', 'pd-foto-principal': 'capa', 'pd-paleta-foto': 'capa', 'pd-italico': 'capa',
       'pd-place': 'detalhes', 'pd-addr': 'detalhes', 'pd-placeurl': 'detalhes', 'pd-traje': 'detalhes', 'pd-orient': 'detalhes', 'pd-presentes': 'detalhes', 'pd-foto-local': 'detalhes',
       'pd-prog': 'programacao', 'pd-galeria': 'galeria', 'pd-rsvp': 'presenca'
     }[id] || null;
@@ -463,6 +734,26 @@ class Component extends DCLogic {
   look(page) {
     if (!page) return;
     this.setState({ pvPage: page, pvKey: this.state.pvKey + 1 });
+  }
+
+  // Personalizações limpas como o servidor faz (api/pedidos.js): só dos visuais escolhidos
+  cleanCustom(ids) {
+    const cu = this.state.custom || {};
+    const str = (v, max) => String(v == null ? '' : v).replace(/\r\n/g, '\n').trim().slice(0, max);
+    const out = {};
+    const byTheme = {};
+    for (const id of ids) {
+      const s = cu.byTheme && cu.byTheme[id];
+      if (s && Object.keys(s).length) byTheme[id] = s;
+    }
+    if (Object.keys(byTheme).length) out.byTheme = byTheme;
+    if (str(cu.kicker, 40)) out.kicker = str(cu.kicker, 40);
+    if (str(cu.headline, 80)) out.headline = str(cu.headline, 80);
+    const texts = {};
+    Object.keys(cu.texts || {}).slice(0, 80).forEach((k) => { texts[k] = String(cu.texts[k] == null ? '' : cu.texts[k]).replace(/\r\n/g, '\n').slice(0, 600); });
+    if (Object.keys(texts).length) out.texts = texts;
+    if (cu.musicFile && cu.musicFile.url) out.musicFile = { url: cu.musicFile.url, name: str(cu.musicFile.name, 120) };
+    return Object.keys(out).length ? out : null;
   }
 
   // Os mesmos dados que o servidor recebe e limpa (api/pedidos.js): o que aparece na prévia é o que vira o convite
@@ -474,19 +765,20 @@ class Component extends DCLogic {
     if (gifts && !/^https?:\/\/[^\s]+$/i.test(gifts)) gifts = '';
     const day = /^\d{4}-\d{2}-\d{2}$/.test(String(f.day || '')) ? f.day : '';
     const time = /^([01]\d|2[0-3]):[0-5]\d$/.test(String(f.time || '')) ? f.time : '';
+    const ids = st.picks.filter((id) => this.themeObj(id));
     return {
       kind: api.montagem.KINDS[f.kind] ? f.kind : 'outro', names: str(f.names, 80), day, time,
       place: str(f.place, 120), address: str(f.address, 200), placeUrl: api.montagem.placeLink(str(f.placeUrl, 300)), rsvp: f.rsvp !== false,
-      palette: st.palette || null,
+      palette: st.palette || null, custom: this.cleanCustom(ids),
       photos: { main: st.photos.main || null, venue: st.photos.venue || null, gallery: (st.photos.gallery || []).slice(0, 12) },
       phrase: str(f.phrase, 200), dress: str(f.dress, 80), notes: str(f.notes, 600), program: str(f.program, 800),
-      gifts, music: ['valsa', 'caixinha', 'festa'].indexOf(f.music) !== -1 ? f.music : '',
+      gifts, music: MUSIC_KEYS.indexOf(f.music) !== -1 ? f.music : '',
       contact: { name: str(f.cname, 120) }
     };
   }
   // visuais da prévia: os escolhidos; sem escolha, o primeiro da galeria do tipo de evento
   previewThemes() {
-    const picks = this.state.picks.filter((id) => api.catalogo.themeById(id));
+    const picks = this.state.picks.filter((id) => this.themeObj(id));
     if (picks.length) return { ids: picks, sample: false };
     const cat = api.catalogo.CAT_OF[this.state.f.kind];
     const all = api.catalogo.themes().filter((x) => x.id !== 'branco');
@@ -497,24 +789,40 @@ class Component extends DCLogic {
   }
   previewInvite(tid) {
     const order = this.previewOrder();
-    const key = JSON.stringify([order, tid]);
+    const th = this.themeObj(tid);
+    const key = JSON.stringify([order, tid, th && th.custom ? th : null]);
     if (this.pvCache && this.pvCache.key === key) return this.pvCache.inv;
-    const th = api.catalogo.themeById(tid);
-    const inv = th ? Object.assign(api.montagem.fromOrder(order, api.catalogo.themePayload(th)), { id: 'previa-pedido' }) : null;
+    const inv = th ? Object.assign(api.montagem.fromOrder(order, api.catalogo.themePayload(th), Date.now(), tid), { id: 'previa-pedido' }) : null;
     this.pvCache = { key, inv };
     // a bateria de testes compara a prévia com o convite que o servidor monta
     try { window.__ciPrevia = inv; } catch (e) {}
     return inv;
   }
+  // visual em ajuste (o que está na prévia)
+  curTid() {
+    const pth = this.previewThemes();
+    if (pth.sample) return null;
+    return pth.ids[Math.max(0, Math.min(this.state.pvIdx, pth.ids.length - 1))] || null;
+  }
 
   persist(patch) {
     const st = Object.assign({}, this.state, patch);
-    api.local.set('ci:pedido', { step: st.step, f: st.f, picks: st.picks, palette: st.palette, photos: st.photos });
+    api.local.set(this.draftKey, { v: 2, step: st.step, f: st.f, picks: st.picks, palette: st.palette, photos: st.photos, custom: st.custom });
   }
   set(patch) { this.persist(patch); this.setState(patch); }
   field(k, v) { this.set({ f: Object.assign({}, this.state.f, { [k]: v }), error: '' }); }
+  setCustom(patch) { this.set({ custom: Object.assign({}, this.state.custom, patch), error: '' }); }
+  // estilo do visual em ajuste (capa, abertura, efeito, cores e letras)
+  setStyle(patch) {
+    const tid = this.curTid();
+    if (!tid) return;
+    const cu = this.state.custom;
+    const cur = Object.assign({}, (cu.byTheme || {})[tid] || {}, patch);
+    Object.keys(cur).forEach((k) => { if (cur[k] == null) delete cur[k]; });
+    this.setCustom({ byTheme: Object.assign({}, cu.byTheme || {}, { [tid]: cur }) });
+  }
 
-  // código que libera o envio de fotos deste pedido (vale 12 horas)
+  // código que libera o envio de arquivos deste pedido (vale 12 horas)
   async key() {
     const k = api.local.get('ci:pedido-key');
     if (k && k.key && k.exp > Date.now() + 10 * 60000) return k.key;
@@ -524,14 +832,17 @@ class Component extends DCLogic {
   }
 
   async uploadOne(file) {
+    const prog = (p) => this.setState({ upPct: p });
+    // criação pela plataforma com conta: envio normal da conta
+    if (this.plat && this.logged()) return api.upload(file, prog);
     const key = await this.key();
     try {
-      return await api.upload(file, (p) => this.setState({ upPct: p }), { pedido: key });
+      return await api.upload(file, prog, { pedido: key });
     } catch (e) {
       // código vencido ou cota usada: pede outro e tenta uma vez
       if (e && /expirou|limite/.test(String(e.message))) {
         api.local.set('ci:pedido-key', null);
-        return api.upload(file, (p) => this.setState({ upPct: p }), { pedido: await this.key() });
+        return api.upload(file, prog, { pedido: await this.key() });
       }
       throw e;
     }
@@ -557,6 +868,20 @@ class Component extends DCLogic {
     }
   }
 
+  async addMusic(file) {
+    if (!file) return;
+    if (!/^audio\//.test(file.type || '') && !/\.(mp3|m4a|aac|ogg|oga|wav)$/i.test(file.name || '')) { this.setState({ musicErr: 'Envie um arquivo de áudio (MP3, M4A, OGG ou WAV).' }); return; }
+    this.setState({ uploading: 1, upPct: 0, musicErr: '' });
+    try {
+      const r = await this.uploadOne(file);
+      this.setCustom({ musicFile: { url: r.url, name: String(file.name || 'Minha música').slice(0, 120) } });
+      this.setState({ musicAsk: false });
+    } catch (e) {
+      this.setState({ musicErr: (file.name ? file.name + ': ' : '') + e.message });
+    }
+    this.setState({ uploading: 0, upPct: 0 });
+  }
+
   kinds() {
     const icons = {
       casamento: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z',
@@ -565,11 +890,12 @@ class Component extends DCLogic {
       cha: 'M9 12h.01M15 12h.01M10 16c1.3 1 2.7 1 4 0M5 12a7 7 0 1 0 14 0 7 7 0 0 0-14 0Z',
       formatura: 'M2 9l10-5 10 5-10 5-10-5ZM6 11v5c3 2 9 2 12 0v-5M22 9v6',
       corporativo: 'M3 7h18v13H3zM8 7V4h8v3M3 12h18',
+      confraternizacao: 'M5 3h5l-.6 5.2a1.9 1.9 0 0 1-3.8 0ZM7.5 10v8M5 21h5M14 3h5l-.6 5.2a1.9 1.9 0 0 1-3.8 0ZM16.5 10v8M14 21h5',
       religioso: 'M12 3v18M7 8h10',
       outro: 'M12 5v14M5 12h14'
     };
     const K = api.montagem.KINDS;
-    return Object.keys(K).map((k) => ({ key: k, label: K[k].label, icon: icons[k] }));
+    return Object.keys(K).map((k) => ({ key: k, label: K[k].label, icon: icons[k] || icons.outro }));
   }
 
   themeList() {
@@ -581,25 +907,28 @@ class Component extends DCLogic {
     const names = String(f.names || '').trim();
     const all = api.catalogo.themes().filter((x) => x.id !== 'branco');
     const filtered = cat && !st.showAll ? all.filter((x) => x.cat === cat) : all;
-    // os escolhidos continuam visíveis mesmo com o filtro
-    const list = filtered.concat(all.filter((x) => st.picks.indexOf(x.id) !== -1 && filtered.indexOf(x) === -1));
+    // os escolhidos continuam visíveis mesmo com o filtro; os temas criados pela equipe vêm primeiro
+    const list = (this.plat ? st.customThemes : []).concat(filtered, all.filter((x) => st.picks.indexOf(x.id) !== -1 && filtered.indexOf(x) === -1));
     const pal = st.palette;
+    const max = this.plat ? 1 : 3;
+    const photo = st.photos.main ? st.photos.main.url : '';
     return { all, cat, list: list.map((x) => {
       const on = st.picks.indexOf(x.id) !== -1;
       const c = pal ? Object.assign({}, x, pal) : x;
       return {
-        id: x.id, name: x.name, layout: x.layout, bg: c.bg, fg: c.fg, accent: c.accent, ph: c.ph, btnFg: c.btnFg,
+        id: x.id, name: x.name, custom: !!x.custom, layout: x.layout, bg: c.bg, fg: c.fg, accent: c.accent, ph: c.ph, btnFg: c.btnFg,
         font: x.font, bodyFont: api.BODY_FONTS[x.bodyKey] || api.BODY_FONTS.jakarta, weight: x.weight, fstyle: x.fstyle,
         kicker: x.kicker === 'Save the Date' ? x.kicker : (K.kicker || x.kicker),
         sample: names || x.sample, date: dots ? (x.starter === 'savedate' ? dots.replace(/ · /g, ' . ') : dots) : x.date,
-        radius: x.radius, ts: x.ts,
+        radius: x.radius, ts: x.ts, photo,
         pressed: on ? 'true' : 'false', ring: on ? '#5B3FD6' : '#E7E2DA', dot: on ? '#5B3FD6' : '#FFFFFF',
-        mark: on ? String(st.picks.indexOf(x.id) + 1) : '',
+        mark: on ? (max === 1 ? '✓' : String(st.picks.indexOf(x.id) + 1)) : '',
         pick: () => {
-          const picks = this.state.picks.slice();
+          let picks = this.state.picks.slice();
           const i = picks.indexOf(x.id);
-          if (i !== -1) picks.splice(i, 1);
-          else if (picks.length >= 3) { this.setState({ error: 'Você já escolheu 3 visuais. Desmarque um para escolher outro.' }); return; }
+          if (max === 1) picks = i !== -1 ? [] : [x.id];
+          else if (i !== -1) picks.splice(i, 1);
+          else if (picks.length >= max) { this.setState({ error: 'Você já escolheu 3 visuais. Desmarque um para escolher outro.' }); return; }
           else picks.push(x.id);
           this.set({ picks, error: '' });
           // a prévia passa a mostrar o visual que acabou de ser marcado
@@ -616,19 +945,20 @@ class Component extends DCLogic {
     if (step === 1) {
       if (!f.kind) return 'Escolha o tipo de evento.';
       if (String(f.placeUrl || '').trim() && !api.montagem.placeLink(f.placeUrl)) return 'Confira o Instagram ou site do local (ex.: @perfil ou https://site.com.br).';
-      if (!String(f.names).trim()) return 'Preencha: ' + (api.montagem.KINDS[f.kind] || {}).names + '.';
+      // na plataforma o nome pode ficar para depois (o editor mostra onde preencher)
+      if (!this.plat && !String(f.names).trim()) return 'Preencha: ' + (api.montagem.KINDS[f.kind] || {}).names + '.';
       // data no passado (hoje vale), pelo horário de Brasília
       if (f.day && f.day < new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10)) return 'A data do evento já passou. Confira o dia.';
     }
-    if (step === 2 && !this.state.picks.length) return 'Escolha pelo menos um visual.';
-    if (step === 3 && this.state.uploading) return 'Espere as fotos terminarem de enviar.';
-    if (step === 4 && f.gifts && !/^(https?:\/\/)?[\w-]+(\.[\w-]+)+/i.test(String(f.gifts).trim())) return 'Confira o link da lista de presentes.';
+    if (step === 2 && !this.state.picks.filter((id) => this.themeObj(id)).length) return this.plat ? 'Escolha um visual.' : 'Escolha pelo menos um visual.';
+    if ((step === 3 || step === 4) && this.state.uploading) return 'Espere o envio terminar.';
+    if (step === 6 && f.gifts && !/^(https?:\/\/)?[\w-]+(\.[\w-]+)+/i.test(String(f.gifts).trim())) return 'Confira o link da lista de presentes.';
     return '';
   }
 
   go(step) {
     this.set({ step, error: '' });
-    this.look({ 1: 'capa', 2: 'capa', 3: 'capa', 4: 'detalhes', 5: 'capa' }[step]);
+    this.look({ 1: 'capa', 2: 'capa', 3: 'capa', 4: 'capa', 5: 'capa', 6: 'detalhes', 7: 'capa' }[step]);
     try { window.scrollTo({ top: 0 }); } catch (e) {}
   }
 
@@ -646,7 +976,7 @@ class Component extends DCLogic {
     this.setState({ busy: true, error: '' });
     api.sendOrder({
       kind: f.kind, names: f.names, day: f.day, time: f.time, place: f.place, address: f.address, placeUrl: f.placeUrl, rsvp: f.rsvp,
-      themes: st.picks, palette: st.palette, photos: st.photos,
+      themes: st.picks, palette: st.palette, photos: st.photos, custom: this.cleanCustom(st.picks),
       phrase: f.phrase, dress: f.dress, program: f.program, gifts: f.gifts, notes: f.notes, music: f.music,
       contact, site: val('pd-site', f.site)
     }).then(() => {
@@ -657,19 +987,57 @@ class Component extends DCLogic {
     }).catch((err) => this.setState({ busy: false, error: err.message }));
   }
 
+  // plataforma: cria o convite exatamente como na prévia e abre o editor (conta nova: antes, confirma o e-mail)
+  create(confirm) {
+    const tid = this.state.picks.find((id) => this.themeObj(id));
+    if (!tid) { this.setState({ error: 'Escolha um visual.' }); return; }
+    if (!this.logged()) { this.setState({ signup: true }); return; }
+    this.setState({ busy: true, error: '' });
+    const inv = api.montagem.fromOrder(this.previewOrder(), api.catalogo.themePayload(this.themeObj(tid)), Date.now(), tid);
+    if (!String(this.state.f.names || '').trim()) inv.title = 'Novo convite · ' + this.themeObj(tid).name;
+    api.createInvite(inv)
+      .then((saved) => {
+        api.local.set('ci:criar', null);
+        api.navigate(confirm ? 'Confirmar?next=' + encodeURIComponent('Editor/' + saved.id) : 'Editor/' + saved.id);
+      })
+      .catch((e) => this.setState({ busy: false, error: e.message }));
+  }
+
+  // textos de cada página da versão em ajuste, para revisar e reescrever
+  textPages(inv) {
+    const labels = { titulo: 'Título', texto: 'Texto', botao: 'Botão', orientacoes: 'Orientações (uma por linha)', programacao: 'Programação (um horário por linha)', mapa: 'Nome do local', frase: 'Frase' };
+    const texts = this.state.custom.texts || {};
+    const types = api.montagem.STYLE.textTypes;
+    return ((inv && inv.pages) || []).map((p) => ({
+      id: p.id, name: p.name,
+      blocks: p.blocks.filter((b) => types.indexOf(b.type) !== -1).map((b) => {
+        const k = api.montagem.textKey(p, b);
+        const text = String(b.text || '');
+        const help = /\{prazo\}/.test(text) ? '{prazo} vira a data limite de resposta.' : '';
+        return {
+          id: 'pd-tx-' + p.id + '-' + b.id, label: labels[b.type] || 'Texto', text, rows: Math.min(6, Math.max(1, text.split('\n').length)),
+          changed: Object.prototype.hasOwnProperty.call(texts, k), help, hasHelp: !!help,
+          set: (e) => { const t = Object.assign({}, this.state.custom.texts || {}); t[k] = e.target.value; this.setCustom({ texts: t }); this.look(p.id); },
+          restore: () => { const t = Object.assign({}, this.state.custom.texts || {}); delete t[k]; this.setCustom({ texts: t }); this.look(p.id); }
+        };
+      })
+    })).filter((p) => p.blocks.length);
+  }
+
   renderVals() {
     const st = this.state;
     const f = st.f;
+    const plat = this.plat;
     const K = api.montagem.KINDS[f.kind] || {};
-    const step = st.done ? 6 : st.step;
-    const names = ['Evento', 'Visual', 'Fotos', 'Textos', 'Contato'];
+    const step = st.done ? STEPS + 1 : st.step;
+    const names = ['Evento', 'Visual', 'Fotos', 'Capa e abertura', 'Cores e letras', 'Textos', plat ? 'Criar' : 'Contato'];
     const tl = step === 2 ? this.themeList() : { list: [], cat: null };
     const ph = st.photos;
     const busyUp = st.uploading > 0;
     const upLabel = (base) => (busyUp ? 'Enviando… ' + (st.upPct ? st.upPct + '%' : '') : base);
     const nPhotos = (ph.main ? 1 : 0) + (ph.venue ? 1 : 0) + ph.gallery.length;
     const on = {};
-    ['names', 'day', 'time', 'place', 'address', 'placeUrl', 'phrase', 'dress', 'program', 'gifts', 'notes', 'music', 'cname', 'cphone', 'cemail', 'cmsg', 'site'].forEach((k) => {
+    ['names', 'day', 'time', 'place', 'address', 'placeUrl', 'phrase', 'dress', 'program', 'gifts', 'notes', 'cname', 'cphone', 'cemail', 'cmsg', 'site'].forEach((k) => {
       on[k] = (e) => {
         const patch = { [k]: e.target.value };
         if (k === 'day' && e.target.value && !f.time) patch.time = '19:00';
@@ -690,54 +1058,152 @@ class Component extends DCLogic {
     const tid = pth.ids[Math.max(0, idx)];
     const pvInv = tid ? this.previewInvite(tid) : null;
     const pvTheme = (pvInv && pvInv.theme) || {};
+    const themeName = (id) => ((this.themeObj(id) || {}).name || '');
     // tamanho do celular da prévia: cabe na altura da janela (ao lado) ou na tela inteira (celular)
     const sc = wide ? Math.min(0.82, Math.max(0.5, (st.vh - 190) / 844)) : Math.min(0.9, (st.vw - 44) / 390, Math.max(0.45, (st.vh - 220) / 844));
+    const replay = () => {
+      this.setState({ pvReplay: this.state.pvReplay + 1, pvOpening: true });
+      if (!wide && !this.state.pvOpen) this.openPreview();
+    };
     const pvBase = {
       invite: pvInv, page: st.pvPage, key: st.pvKey, replay: st.pvReplay,
       s: sc.toFixed(4), w: Math.round(390 * sc) + 'px', h: Math.round(844 * sc) + 'px', r: Math.round(34 * sc) + 'px', boxW: Math.round(390 * sc + 12) + 'px',
       heading: st.done ? 'O seu pedido' : 'Prévia ao vivo',
       status: pth.sample ? 'visual de exemplo' : (pth.ids.length > 1 ? 'versão ' + (idx + 1) + ' de ' + pth.ids.length : ''),
       multi: pth.ids.length > 1, single: pth.ids.length <= 1,
-      themeNote: pth.sample ? 'Na etapa 2 você escolhe o visual. Por enquanto, um exemplo.' : 'Visual: ' + ((api.catalogo.themeById(tid) || {}).name || ''),
+      themeNote: pth.sample ? 'Na etapa 2 você escolhe o visual. Por enquanto, um exemplo.' : 'Visual: ' + themeName(tid),
       versions: pth.sample ? [] : pth.ids.map((id, i) => {
-        const on = i === idx;
-        return { label: (i + 1) + '. ' + ((api.catalogo.themeById(id) || {}).name || ''), on: on ? 'true' : 'false', border: on ? '2px solid #5B3FD6' : '1px solid ' + (wide ? '#D9D4CC' : 'rgba(255,255,255,.35)'), bg: on ? '#5B3FD6' : 'transparent', fg: on ? '#FFFFFF' : (wide ? '#1B1916' : '#FFFFFF'), pick: () => this.setState({ pvIdx: i }) };
+        const sel = i === idx;
+        return { label: (i + 1) + '. ' + themeName(id), on: sel ? 'true' : 'false', border: sel ? '2px solid #5B3FD6' : '1px solid ' + (wide ? '#D9D4CC' : 'rgba(255,255,255,.35)'), bg: sel ? '#5B3FD6' : 'transparent', fg: sel ? '#FFFFFF' : (wide ? '#1B1916' : '#FFFFFF'), pick: () => this.setState({ pvIdx: i }) };
       }),
       hasOpening: !!pvTheme.anim && pvTheme.anim !== 'nenhuma',
-      openingReplay: () => this.setState({ pvReplay: st.pvReplay + 1 }),
+      openingReplay: () => this.setState({ pvReplay: st.pvReplay + 1, pvOpening: true }),
       pulse: st.pvPulse ? 'pd-pulse' : '',
       dotBg: pvTheme.bg || '#2F3B2A', dotFg: pvTheme.accent || '#FFFFFF',
       open: () => this.openPreview(),
-      close: () => this.closePreview(),
-      onKey: () => {}
+      close: () => this.closePreview()
     };
+
+    // ---------- capa, abertura, cores e letras do visual em ajuste ----------
+    const cu = st.custom;
+    const curTid = pth.sample ? null : tid;
+    const style = (curTid && cu.byTheme && cu.byTheme[curTid]) || {};
+    const baseTheme = curTid && this.themeObj(curTid) ? Object.assign({}, api.catalogo.themePayload(this.themeObj(curTid)), st.palette || {}) : {};
+    const T = pvTheme;
+    const F = api.FONTS[T.fontKey] || api.FONTS.cormorant;
+    const dots = f.day ? f.day.slice(8, 10) + ' · ' + f.day.slice(5, 7) + ' · ' + f.day.slice(0, 4) : 'Data do evento';
+    const rad = { pilula: '999px', arredondado: '10px', reto: '0px' };
+    const cv = {
+      bg: T.bg, fg: T.fg, accent: T.accent, ph: T.ph, btnFg: T.btnFg, font: F[0], weight: F[1], fstyle: T.italic ? 'italic' : 'normal',
+      bodyFont: api.BODY_FONTS[T.bodyKey] || api.BODY_FONTS.jakarta, kicker: (pvInv && pvInv.kicker) || K.kicker || 'Convite',
+      title: String(f.names || '').trim() || 'Título do evento', date: dots, radius: rad[T.radiusKey] || '999px', ts: T.titleScale || 1,
+      photo: ph.main ? ph.main.url : '', fx: T.fx || 'nenhum'
+    };
+    const ring = (sel) => (sel ? '#5B3FD6' : '#E7E2DA');
+    const layoutOpts = api.design.layouts.map((l) => ({ key: l.key, label: l.label, on: T.layout === l.key ? 'true' : 'false', ring: ring(T.layout === l.key), pick: () => { this.setStyle({ layout: l.key === baseTheme.layout ? null : l.key }); this.look('capa'); if (T.anim && T.anim !== 'nenhuma') replay(); } }));
+    const animOpts = api.design.anims.map((a) => ({ key: a.key, label: a.label, desc: a.desc, icon: a.icon, on: T.anim === a.key ? 'true' : 'false', ring: ring(T.anim === a.key), pick: () => { this.setStyle({ anim: a.key === baseTheme.anim ? null : a.key }); if (a.key !== 'nenhuma') replay(); } }));
+    const colorsNow = { bg: T.bg, fg: T.fg, accent: T.accent, btnFg: T.btnFg, paper: T.paper, ph: T.ph };
+    const palettes = api.design.palettes.map((p) => {
+      const sel = p.bg === T.bg && p.fg === T.fg && p.accent === T.accent;
+      return Object.assign({}, p, { on: sel ? 'true' : 'false', ring: ring(sel), pick: () => { this.setStyle({ colors: { bg: p.bg, fg: p.fg, accent: p.accent, btnFg: p.btnFg, paper: p.paper, ph: p.ph } }); this.look('capa'); } });
+    });
+    const curPal = api.design.palettes.find((p) => p.bg === T.bg && p.fg === T.fg && p.accent === T.accent);
+    // texto sobre o botão: claro ou escuro conforme a cor de destaque
+    const lum = (hex) => { const n = parseInt(String(hex).slice(1), 16); const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
+    const colorFields = [['bg', 'Fundo'], ['fg', 'Textos'], ['accent', 'Destaque e botões'], ['paper', 'Cartões']].map((c) => ({
+      id: 'pd-cor-' + c[0], label: c[1], value: colorsNow[c[0]] || '#FFFFFF',
+      set: (e) => {
+        const v = String(e.target.value || '').toUpperCase();
+        if (!/^#[0-9A-F]{6}$/.test(v)) return;
+        const colors = Object.assign({}, colorsNow, style.colors || {}, { [c[0]]: v });
+        if (c[0] === 'accent') colors.btnFg = lum(v) > 0.6 ? '#1B1916' : '#FFFFFF';
+        this.setStyle({ colors });
+      }
+    }));
+    const fontOpts = api.design.fonts.map((o) => {
+      const FF = api.FONTS[o.key] || api.FONTS.cormorant;
+      const sel = T.fontKey === o.key;
+      return { key: o.key, label: o.label, desc: o.desc, family: FF[0], weight: FF[1], fstyle: T.italic ? 'italic' : 'normal', sample: o.label, on: sel ? 'true' : 'false', ring: ring(sel), pick: () => { this.setStyle({ fontKey: o.key === baseTheme.fontKey ? null : o.key }); this.look('capa'); } };
+    });
+    const bodyNames = { jakarta: 'Moderna (sem serifa)', josefin: 'Geométrica', cormorant: 'Clássica (com serifa)' };
+    const bodyOpts = Object.keys(api.BODY_FONTS).map((k) => ({ key: k, label: bodyNames[k] || k, family: api.BODY_FONTS[k], on: T.bodyKey === k ? 'true' : 'false', ring: ring(T.bodyKey === k), pick: () => { this.setStyle({ bodyKey: k === baseTheme.bodyKey ? null : k }); this.look('detalhes'); } }));
+    const editVersions = pth.sample ? [] : pth.ids.map((id, i) => {
+      const sel = i === idx;
+      return { label: (i + 1) + '. ' + themeName(id), on: sel ? 'true' : 'false', border: sel ? '2px solid #5B3FD6' : '1px solid #C9C0F0', bg: sel ? '#5B3FD6' : '#FFFFFF', fg: sel ? '#FFFFFF' : '#3D2C8C', pick: () => this.setState({ pvIdx: i, pvPage: 'capa', pvKey: this.state.pvKey + 1 }) };
+    });
+    const musicSel = cu.musicFile && cu.musicFile.url ? 'arquivo' : (st.musicAsk ? 'arquivo' : (MUSIC_KEYS.indexOf(f.music) !== -1 ? f.music : ''));
+    const review = [
+      ['Evento', (K.label || '') + (String(f.names || '').trim() ? ' · ' + String(f.names).trim() : '')],
+      ['Data', f.day ? f.day.split('-').reverse().join('/') + (f.time ? ' às ' + f.time : '') : 'A definir'],
+      ['Visual', themeName(tid)],
+      ['Fotos', nPhotos ? nPhotos + (nPhotos === 1 ? ' foto' : ' fotos') : 'Nenhuma'],
+      ['Abertura', ((api.design.anims.find((a) => a.key === T.anim) || {}).label) || '—'],
+      ['Música', cu.musicFile && cu.musicFile.url ? cu.musicFile.name || 'Arquivo enviado' : ({ valsa: 'Valsa suave', caixinha: 'Caixinha de música', festa: 'Festa animada' })[f.music] || 'Sem música'],
+      ['Confirmação de presença', f.rsvp !== false ? 'Sim' : 'Não']
+    ].map((r) => ({ k: r[0], v: r[1] }));
+    const logged = this.logged();
+
     return {
+      plat, headTitle: plat ? 'Novo convite' : 'Pedido de convite digital',
+      backHref: logged ? '#/Main' : '#/Criar', backLabel: logged ? 'Meus convites' : 'Voltar',
       headerMax: wide ? '1180px' : '760px', layoutMax: wide ? '1180px' : '760px',
-      liveHint: wide ? 'vê ao lado como ele vai ficando.' : 'vê como ele vai ficando no botão “Ver o convite”.',
+      intro: (plat ? 'Em 7 passos você monta o convite do seu jeito e ' : 'Em 7 passos você monta o convite do seu jeito e ') +
+        (wide ? 'vê ao lado como ele vai ficando.' : 'vê como ele vai ficando no botão “Ver o convite”.') +
+        (plat ? ' No fim, ele abre no editor para os detalhes finais.' : ' Depois, a gente confere tudo e manda o link pelo WhatsApp.'),
       pvAside: wide, pvFab: !wide && !st.pvOpen && !st.typing, pvSheet: !wide && st.pvOpen,
       pv: pvBase,
       pvc: wide ? { title: '#1B1916', muted: '#6B655C', line: '#D9D4CC' } : { title: '#FFFFFF', muted: 'rgba(255,255,255,.72)', line: 'rgba(255,255,255,.45)' },
       onFocusIn: (e) => {
         const t = e && e.target;
         const pg = this.pageOf(t && t.id);
-        if (pg && pg !== this.state.pvPage) this.look(pg);
+        // depois de "Ver a abertura", voltar a um campo volta para as páginas
+        if (pg && (pg !== this.state.pvPage || this.state.pvOpening)) { this.look(pg); this.setState({ pvOpening: false }); }
         // celular: enquanto digita (teclado aberto), o botão "Ver o convite" sai da frente do campo
-        const typing = !!(t && (t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || (t.tagName === 'INPUT' && !/^(file|checkbox|radio|button|submit)$/.test(t.type))));
+        const typing = !!(t && (t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || (t.tagName === 'INPUT' && !/^(file|checkbox|radio|button|submit|color)$/.test(t.type))));
         if (typing !== !!this.state.typing) this.setState({ typing });
       },
       onFocusOut: () => { if (this.state.typing) this.setState({ typing: false }); },
-      showSteps: !st.done, stepNum: step, stepName: names[step - 1] || '', progress: Math.round((Math.min(step, 5) / 5) * 100) + '%',
-      s1: step === 1, s2: step === 2, s3: step === 3, s4: step === 4, s5: step === 5, done: !!st.done,
-      f, on,
+      showSteps: !st.done, stepNum: step, stepTotal: STEPS, stepName: names[step - 1] || '', progress: Math.round((Math.min(step, STEPS) / STEPS) * 100) + '%',
+      s1: step === 1, s2: step === 2, s3: step === 3, s4: step === 4, s5: step === 5, s6: step === 6,
+      s7order: step === 7 && !plat, s7plat: step === 7 && plat, done: !!st.done,
+      f, on, cu,
       types: this.kinds().map((k) => {
         const sel = f.kind === k.key;
         return Object.assign({}, k, { on: sel ? 'true' : 'false', border: sel ? '2px solid #5B3FD6' : '1px solid #E7E2DA', bg: sel ? '#F1EDFF' : '#FFFFFF', pick: () => this.field('kind', k.key) });
       }),
       namesLabel: K.names || 'Nome do evento', namesPh: K.ph || 'Ex.: Festa de fim de ano',
+      visualIntro: plat
+        ? 'Escolha o visual de partida. Nas próximas etapas você ajusta a capa, a abertura, as cores, as letras e os textos.'
+        : 'Marque de 1 a 3 visuais de que você mais gostou. Cada um vira uma versão do seu convite, já com os seus dados. Nas próximas etapas você ajusta capa, cores, letras e textos.',
       themes: tl.list,
-      pickLabel: st.picks.length ? st.picks.length + (st.picks.length === 1 ? ' visual escolhido' : ' visuais escolhidos') + ' de 3' : 'Nenhum visual escolhido ainda',
+      pickLabel: plat
+        ? (st.picks.length ? 'Visual escolhido: ' + themeName(st.picks[0]) : 'Nenhum visual escolhido ainda')
+        : (st.picks.length ? st.picks.length + (st.picks.length === 1 ? ' visual escolhido' : ' visuais escolhidos') + ' de 3' : 'Nenhum visual escolhido ainda'),
       canToggleAll: !!tl.cat, toggleAllLabel: st.showAll ? 'Ver só os de ' + (K.label || '').toLowerCase() : 'Ver todos os visuais',
       toggleAll: () => this.setState({ showAll: !st.showAll }),
+      showVersionPick: (step === 4 || step === 5) && editVersions.length > 1, editVersions,
+      cv, layoutOpts, animOpts, fxOpts: api.design.fx,
+      layoutHelp: 'É a capa que aparece na abertura, antes das páginas. ' + (cv.photo ? 'Cada desenho já mostra a sua foto principal.' : 'Envie a foto principal na etapa 3 para vê-la na capa.'),
+      onKicker: (e) => { this.setCustom({ kicker: e.target.value }); this.look('capa'); },
+      kickerPh: (this.themeObj(curTid || tid) || {}).openKicker || K.kicker || 'Convite',
+      onHeadline: (e) => this.setCustom({ headline: e.target.value }),
+      onFx: (e) => { const v = e.target.value; this.setStyle({ fx: v === baseTheme.fx ? null : v }); this.look('capa'); },
+      watchOpening: replay, noOpening: !T.anim || T.anim === 'nenhuma',
+      musicSel, musicFileHas: !!(cu.musicFile && cu.musicFile.url), musicFileName: cu.musicFile ? cu.musicFile.name || 'Minha música' : '',
+      musicFileAsk: musicSel === 'arquivo' && !(cu.musicFile && cu.musicFile.url), musicUpLabel: upLabel('Escolher o arquivo da música'),
+      musicError: !!st.musicErr, musicErrorText: st.musicErr,
+      onMusic: (e) => {
+        const v = e.target.value;
+        if (v === 'arquivo') { this.setState({ musicAsk: true, musicErr: '' }); return; }
+        this.setState({ musicAsk: false, musicErr: '' });
+        this.set({ f: Object.assign({}, this.state.f, { music: v }), custom: Object.assign({}, this.state.custom, { musicFile: null }) });
+      },
+      onMusicFile: (e) => { const fl = e.target.files && e.target.files[0]; try { e.target.value = ''; } catch (err) {} this.addMusic(fl); },
+      removeMusicFile: () => { this.setCustom({ musicFile: null }); this.setState({ musicAsk: true }); },
+      palettes, paletteNow: curPal ? 'Paleta em uso: ' + curPal.label : 'Cores do visual' + (style.colors ? ' (personalizadas)' : ''),
+      colorsChanged: !!style.colors, resetColors: () => this.setStyle({ colors: null }),
+      colorFields,
+      paletteScope: plat || pth.ids.length <= 1 ? 'no convite' : 'em todas as versões',
       hasPalette: !!st.palette, noPalette: !st.palette,
       paletteSw: st.palette ? [st.palette.bg, st.palette.accent, st.palette.fg, st.palette.paper] : [],
       paletteLabel: st.paletteBusy ? 'Lendo as cores…' : 'Enviar foto de referência',
@@ -747,10 +1213,18 @@ class Component extends DCLogic {
         try { e.target.value = ''; } catch (err) {}
         if (!file) return;
         this.setState({ paletteBusy: true });
-        api.paletteFromImage(file).then((palette) => { this.set({ palette, paletteBusy: false }); this.look('capa'); })
-          .catch((err) => this.setState({ paletteBusy: false, error: err.message || 'Não foi possível ler as cores dessa foto.' }));
+        api.paletteFromImage(file).then((palette) => {
+          // as cores da foto valem para todas as versões: tira as cores escolhidas antes
+          const byTheme = {};
+          Object.keys(this.state.custom.byTheme || {}).forEach((k) => { const s = Object.assign({}, this.state.custom.byTheme[k]); delete s.colors; byTheme[k] = s; });
+          this.set({ palette, paletteBusy: false, custom: Object.assign({}, this.state.custom, { byTheme }) });
+          this.look('capa');
+        }).catch((err) => this.setState({ paletteBusy: false, error: err.message || 'Não foi possível ler as cores dessa foto.' }));
       },
-      mainHelp: f.kind === 'casamento' ? 'Uma foto do casal para a capa e para a abertura do convite.' : 'A foto que vai na capa do convite.',
+      fontOpts, bodyOpts, italicOn: !!T.italic,
+      toggleItalic: () => { const v = !T.italic; this.setStyle({ italic: v === !!baseTheme.italic ? null : v }); this.look('capa'); },
+      textPages: step === 6 ? this.textPages(pvInv) : [],
+      mainHelp: f.kind === 'casamento' ? 'Uma foto do casal para a capa e para a abertura do convite.' : 'A foto que vai na capa e na abertura do convite.',
       ph: {
         busy: busyUp,
         main: photoSlot('main', 'Escolher a foto principal'),
@@ -765,10 +1239,19 @@ class Component extends DCLogic {
       summary: 'Você escolheu ' + st.picks.length + (st.picks.length === 1 ? ' visual' : ' visuais') + ' e enviou ' + nPhotos + (nPhotos === 1 ? ' foto' : ' fotos') + '. Agora é só dizer como falar com você: mandamos o convite pronto para você conferir.',
       busy: st.busy, sendLabel: st.busy ? 'Enviando…' : 'Enviar pedido',
       submit: (e) => this.submit(e),
+      review, createLabel: st.busy ? 'Criando…' : 'Criar convite',
+      create: () => this.create(false),
+      showSignup: !!st.signup,
+      signupDone: (r) => {
+        this.setState({ signup: false });
+        const go = () => this.create(!!(r && r.codeSent));
+        (this.props.onLogin ? Promise.resolve(this.props.onLogin()) : api.me()).then(go, go);
+      },
+      signupClose: () => this.setState({ signup: false }),
       doneText: st.done ? 'Obrigado, ' + st.done.name + '! Já começamos a preparar o seu convite. Em breve você recebe uma mensagem no WhatsApp ' + st.done.phone + ' com o link para conferir.' : '',
       hasError: !!st.error, error: st.error,
-      showNav: !st.done, canBack: step > 1 && step <= 5, canNext: step < 5,
-      nextLabel: step === 4 ? 'Último passo' : 'Continuar',
+      showNav: !st.done, canBack: step > 1 && step <= STEPS, canNext: step < STEPS,
+      nextLabel: step === STEPS - 1 ? 'Último passo' : 'Continuar',
       back: () => this.go(Math.max(1, step - 1)),
       next: () => {
         const err = this.check(step);

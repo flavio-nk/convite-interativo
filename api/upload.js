@@ -31,18 +31,20 @@ function maxFor(pathname) {
 // SVG fica de fora: pode conter scripts
 const TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif', 'image/heic', 'image/heif', 'video/*', 'audio/*'];
 
-const IMAGE_TYPES = TYPES.filter((t) => /^image\//.test(t));
+const ORDER_TYPES = TYPES.filter((t) => /^(image|audio)\//.test(t));
+const ORDER_FILE = /\.(jpe?g|png|webp|gif|avif|heic|heif|mp3|m4a|aac|ogg|oga|wav)$/i;
+const ORDER_MSG = 'No pedido, envie só fotos (JPG, PNG ou WebP) ou a música (MP3, M4A, OGG ou WAV).';
 
 // Quem pode enviar: usuário logado (qualquer tipo de mídia) ou o formulário de pedido com um código
-// válido (?pedido=…), que só envia fotos.
+// válido (?pedido=…), que envia fotos e a música (vídeo não).
 async function uploadRules(req, pathname) {
   const user = await currentUser(req);
   if (user) { await freeLimit(user); return { types: TYPES, max: maxFor(pathname) }; }
   const key = query(req).get('pedido');
   if (key) {
-    if (!/\.(jpe?g|png|webp|gif|avif|heic|heif)$/i.test(String(pathname || ''))) throw httpError(415, 'No pedido, envie só fotos (JPG, PNG ou WebP).');
-    if (!(await useUploadKey(key))) throw httpError(403, 'O envio de fotos deste pedido expirou ou chegou ao limite. Recarregue a página e tente de novo.');
-    return { types: IMAGE_TYPES, max: MAX_BY_KIND.image };
+    if (!ORDER_FILE.test(String(pathname || ''))) throw httpError(415, ORDER_MSG);
+    if (!(await useUploadKey(key))) throw httpError(403, 'O envio de arquivos deste pedido expirou ou chegou ao limite. Recarregue a página e tente de novo.');
+    return { types: ORDER_TYPES, max: maxFor(pathname) };
   }
   throw httpError(401, 'Entre com seu usuário e senha.');
 }
@@ -151,8 +153,8 @@ export default handler(async (req, res) => {
   if (user) await freeLimit(user);
   if (!user) {
     if (!q.get('pedido')) await requireUser(req);
-    if (!/^image\//.test(type) || /svg/i.test(type)) throw httpError(415, 'No pedido, envie só fotos (JPG, PNG ou WebP).');
-    if (!(await useUploadKey(q.get('pedido')))) throw httpError(403, 'O envio de fotos deste pedido expirou ou chegou ao limite. Recarregue a página e tente de novo.');
+    if (!/^(image|audio)\//.test(type) || /svg/i.test(type)) throw httpError(415, ORDER_MSG);
+    if (!(await useUploadKey(q.get('pedido')))) throw httpError(403, 'O envio de arquivos deste pedido expirou ou chegou ao limite. Recarregue a página e tente de novo.');
   }
   if (!/^(image|video|audio)\//.test(type) || /svg/i.test(type)) throw httpError(415, 'Envie uma imagem (JPG, PNG, WebP, GIF), um vídeo ou um áudio.');
   fs.mkdirSync(DIR, { recursive: true });

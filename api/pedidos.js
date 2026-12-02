@@ -11,7 +11,8 @@ import { hget, hset, hdel, hgetall, hlen } from './_lib/store.js';
 import { validId, rateLimit, clientIp } from './_lib/guard.js';
 import { createUploadKey } from './_lib/pedidos.js';
 import { themeById, themePayload } from '../src/catalogo.js';
-import { KINDS, fromOrder, eventDateOf, placeLink } from '../src/montagem.js';
+import { KINDS, STYLE, fromOrder, eventDateOf, placeLink } from '../src/montagem.js';
+import { FONTS } from '../src/fontes.js';
 
 const KEY = 'pedidos';
 const MAX_ORDERS = 3000;
@@ -46,6 +47,55 @@ function placeUrlOf(v) {
   return u;
 }
 
+// Personalizações feitas na criação (capa, cores, letras, abertura, música e textos)
+const TEXT_KEY = /^[a-z0-9_-]{1,30}\/[a-z0-9_-]{1,30}:[a-z]{1,20}$/;
+function customOf(c, themes) {
+  if (!c || typeof c !== 'object') return null;
+  const out = {};
+  const byTheme = {};
+  const src = c.byTheme && typeof c.byTheme === 'object' ? c.byTheme : {};
+  for (const tid of themes) {
+    const s = src[tid];
+    if (!s || typeof s !== 'object') continue;
+    const o = {};
+    if (s.layout && STYLE.layouts.includes(s.layout)) o.layout = s.layout;
+    if (s.anim && STYLE.anims.includes(s.anim)) o.anim = s.anim;
+    if (s.fx && STYLE.fx.includes(s.fx)) o.fx = s.fx;
+    if (s.bodyKey && STYLE.bodies.includes(s.bodyKey)) o.bodyKey = s.bodyKey;
+    if (s.fontKey && Object.prototype.hasOwnProperty.call(FONTS, s.fontKey)) o.fontKey = s.fontKey;
+    if (typeof s.italic === 'boolean') o.italic = s.italic;
+    if (s.colors && typeof s.colors === 'object') {
+      const col = {};
+      for (const k of STYLE.colors) {
+        if (s.colors[k] == null || s.colors[k] === '') continue;
+        if (!HEX.test(String(s.colors[k]))) throw httpError(400, 'Cores inválidas.');
+        col[k] = s.colors[k];
+      }
+      if (Object.keys(col).length) o.colors = col;
+    }
+    if (Object.keys(o).length) byTheme[tid] = o;
+  }
+  if (Object.keys(byTheme).length) out.byTheme = byTheme;
+  const kicker = str(c.kicker, 40), headline = str(c.headline, 80);
+  if (kicker) out.kicker = kicker;
+  if (headline) out.headline = headline;
+  if (c.texts && typeof c.texts === 'object') {
+    const texts = {};
+    const keys = Object.keys(c.texts).slice(0, 80);
+    for (const k of keys) {
+      if (!TEXT_KEY.test(k)) continue;
+      texts[k] = String(c.texts[k] == null ? '' : c.texts[k]).replace(/\r\n/g, '\n').slice(0, 600);
+    }
+    if (Object.keys(texts).length) out.texts = texts;
+  }
+  if (c.musicFile && typeof c.musicFile === 'object' && c.musicFile.url) {
+    const url = String(c.musicFile.url);
+    if (!OWN_MEDIA.test(url) || url.length > 400) throw httpError(400, 'Música inválida. Envie a música pelo formulário.');
+    out.musicFile = { url, name: str(c.musicFile.name, 120) };
+  }
+  return Object.keys(out).length ? out : null;
+}
+
 function validate(body) {
   const kind = KINDS[body.kind] ? body.kind : '';
   if (!kind) throw httpError(400, 'Escolha o tipo de evento.');
@@ -78,7 +128,7 @@ function validate(body) {
   return {
     kind, names, day, time,
     place: str(body.place, 120), address: str(body.address, 200), placeUrl: placeUrlOf(body.placeUrl), rsvp: body.rsvp !== false,
-    themes, palette,
+    themes, palette, custom: customOf(body.custom, themes),
     photos: { main: media(ph.main), venue: media(ph.venue), gallery },
     phrase: str(body.phrase, 200), dress: str(body.dress, 80), notes: str(body.notes, 600), program: str(body.program, 800),
     gifts: link(body.gifts), music: MUSIC.includes(body.music) ? body.music : '',
@@ -124,7 +174,7 @@ export default handler(async (req, res) => {
     const pid = newId(10);
     const invites = [];
     for (const tid of order.themes) {
-      const inv = fromOrder(order, themePayload(themeById(tid)));
+      const inv = fromOrder(order, themePayload(themeById(tid)), undefined, tid);
       inv.id = newId();
       inv.ownerId = MASTER_ID;
       inv.pedidoId = pid;

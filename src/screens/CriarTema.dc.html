@@ -469,8 +469,7 @@ class Component extends DCLogic {
       payload,
       useInInvite: () => {
         // o convite novo passa pelos dados do evento, já com este tema escolhido
-        try { sessionStorage.setItem('ci:novo', JSON.stringify({ kind: '', names: '', day: '', time: '', place: '', address: '', rsvp: true, themeId: st.themeId ? 'custom:' + st.themeId : '' })); } catch (e) {}
-        api.navigate('Novo');
+        api.navigate(st.themeId ? 'Novo?tema=' + encodeURIComponent('custom:' + st.themeId) : 'Novo');
       },
       editing: st.editing,
       busy: st.busy,

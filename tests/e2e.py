@@ -89,15 +89,34 @@ def publish(pg):
         pg.click('[aria-labelledby="pub-title"] [aria-label="Fechar"]'); pg.wait_for_timeout(200)
 
 
-def new_invite(pg, theme, kind='Outro', names='', wait=2000):
-    """Cria um convite pelo caminho novo: galeria › dados do evento › tema › editor."""
+KIND_KEY = {'Outro': 'outro', 'Casamento': 'casamento', 'Aniversário': 'aniversario', 'Festa infantil': 'infantil', 'Corporativo': 'corporativo', 'Confraternização': 'confraternizacao'}
+
+
+def wizard(pg, kind='Outro', names='', theme=None, day='', time='', place='', addr='', wait=2000, create=True):
+    """Passo a passo de criação (tela Novo), da etapa 1 até "Criar convite"; theme é o data-theme do visual (se não veio marcado)."""
+    pg.click('[data-kind="' + KIND_KEY.get(kind, kind) + '"]')
+    if names: pg.fill('#pd-names', names)
+    if day: pg.fill('#pd-day', day)
+    if time: pg.fill('#pd-time', time)
+    if place: pg.fill('#pd-place', place)
+    if addr: pg.fill('#pd-addr', addr)
+    pg.click('[data-testid="pd-continuar"]'); pg.wait_for_timeout(700)
+    if theme:
+        if pg.locator('[data-theme="' + theme + '"]').count() == 0:
+            pg.click('button:has-text("Ver todos os visuais")'); pg.wait_for_timeout(300)
+        if pg.get_attribute('[data-theme="' + theme + '"]', 'aria-pressed') != 'true':
+            pg.click('[data-theme="' + theme + '"]'); pg.wait_for_timeout(200)
+    for _ in range(5):
+        pg.click('[data-testid="pd-continuar"]'); pg.wait_for_timeout(250)
+    if create:
+        pg.click('[data-testid="pd-criar"]'); pg.wait_for_timeout(wait)
+
+
+def new_invite(pg, theme, kind='Outro', names='', wait=2000, day=''):
+    """Cria um convite pelo caminho novo: galeria › "Usar este tema" › passo a passo › editor."""
     go(pg, 'Temas', 1200)
-    pg.click('[aria-label="Tema ' + theme + '"]'); pg.click('button:has-text("Usar este tema")'); pg.wait_for_timeout(800)
-    pg.click('button.nv-type:has-text("' + kind + '")')
-    if names:
-        pg.fill('#nv-names', names)
-    pg.click('button:has-text("Escolher o visual")'); pg.wait_for_timeout(1200)
-    pg.click('button:has-text("Criar convite")'); pg.wait_for_timeout(wait)
+    pg.click('[aria-label="Tema ' + theme + '"]'); pg.click('button:has-text("Usar este tema")'); pg.wait_for_timeout(900)
+    wizard(pg, kind, names, day=day, wait=wait)
 
 
 def go_rsvp(g):
@@ -133,21 +152,28 @@ def t_login(pg):
 
 def t_create(pg):
     go(pg, 'Main')
-    pg.click('a.newbtn'); pg.wait_for_timeout(900)
-    ok('Novo convite começa pelos dados do evento', count(pg, 'h1:has-text("Conte sobre o evento")') == 1 and count(pg, 'button.nv-type') == 8)
-    pg.click('button:has-text("Escolher o visual")'); pg.wait_for_timeout(300)
+    pg.click('a.newbtn'); pg.wait_for_timeout(1200)
+    ok('Novo convite: mesmo passo a passo do pedido, com prévia ao vivo', count(pg, 'h1:has-text("Conte sobre o seu evento")') == 1 and count(pg, '[data-kind]') == 9 and 'Etapa 1 de 7' in text(pg) and count(pg, '[data-testid="pv-lado"]') == 1)
+    pg.click('[data-testid="pd-continuar"]'); pg.wait_for_timeout(300)
     ok('Novo convite: pede o tipo de evento', 'Escolha o tipo de evento' in text(pg))
-    pg.click('button.nv-type:has-text("Aniversário")')
+    pg.click('[data-kind="aniversario"]')
     ok('Novo convite: rótulo do nome muda com o tipo', 'Nome do aniversariante' in text(pg))
-    pg.fill('#nv-names', 'Carla'); pg.fill('#nv-day', '2027-03-12'); pg.fill('#nv-time', '20:00'); pg.fill('#nv-place', 'Bar do Zé')
-    pg.click('button:has-text("Escolher o visual")'); pg.wait_for_timeout(1300)
-    ok('Tema: galeria filtrada pelo tipo, sem tema marcado', count(pg, 'button[aria-pressed="true"]:has-text("Aniversário")') == 1 and count(pg, '.tcard[aria-pressed="true"]') == 0 and 'Toque em um tema para escolher' in text(pg))
-    ok('Tema: miniaturas com os dados digitados', count(pg, '.tcard:has-text("Carla")') >= 3 and count(pg, '.tcard:has-text("12 · 03 · 2027")') >= 3)
-    pg.click('a:has-text("Voltar")'); pg.wait_for_timeout(700)
-    ok('Voltar mantém o que foi digitado', pg.input_value('#nv-names') == 'Carla' and pg.input_value('#nv-place') == 'Bar do Zé')
-    pg.click('button:has-text("Escolher o visual")'); pg.wait_for_timeout(1200)
-    pg.click('[aria-label="Tema Neon"]'); pg.wait_for_timeout(200)
-    pg.click('button:has-text("Criar convite")'); pg.wait_for_timeout(2200)
+    pg.fill('#pd-names', 'Carla'); pg.fill('#pd-day', '2027-03-12'); pg.fill('#pd-time', '20:00'); pg.fill('#pd-place', 'Bar do Zé')
+    pg.click('[data-testid="pd-continuar"]'); pg.wait_for_timeout(900)
+    ok('Visual: galeria filtrada pelo tipo, sem visual marcado', count(pg, '[data-theme="festa"]') == 1 and count(pg, '[data-theme][aria-pressed="true"]') == 0 and 'Nenhum visual escolhido' in text(pg))
+    ok('Visual: miniaturas com os dados digitados', count(pg, '[data-theme]:has-text("Carla")') >= 3 and count(pg, '[data-theme]:has-text("12 · 03 · 2027")') >= 3)
+    pg.click('button.pd-ghost:has-text("Voltar")'); pg.wait_for_timeout(500)
+    ok('Voltar mantém o que foi digitado', pg.input_value('#pd-names') == 'Carla' and pg.input_value('#pd-place') == 'Bar do Zé')
+    pg.click('[data-testid="pd-continuar"]'); pg.wait_for_timeout(800)
+    pg.click('button:has-text("Ver todos os visuais")'); pg.wait_for_timeout(300)
+    pg.click('[data-theme="neon"]'); pg.wait_for_timeout(150)
+    pg.click('[data-theme="festa"]'); pg.wait_for_timeout(150)
+    ok('Visual: na plataforma, um visual só (o novo substitui)', count(pg, '[data-theme][aria-pressed="true"]') == 1 and pg.get_attribute('[data-theme="festa"]', 'aria-pressed') == 'true')
+    pg.click('[data-theme="neon"]'); pg.wait_for_timeout(150)
+    for _ in range(5):
+        pg.click('[data-testid="pd-continuar"]'); pg.wait_for_timeout(300)
+    ok('Novo convite: última etapa resume e cria', count(pg, '[data-testid="pd-resumo"]') == 1 and 'Neon' in pg.inner_text('[data-testid="pd-resumo"]'))
+    pg.click('[data-testid="pd-criar"]'); pg.wait_for_timeout(2200)
     ok('Criar convite abre o editor', '#/Editor/' in pg.url, pg.url)
     state['id'] = pg.url.split('#/Editor/')[1].split('?')[0]
     ok('Editor: título com o evento', pg.input_value('#inv-title') == 'Aniversário de Carla', pg.input_value('#inv-title'))
@@ -541,7 +567,8 @@ def drag(pg, sel, dx, dy, steps=12, before_up=None):
 
 def t_dnd(pg, browser):
     go(pg, 'Temas', 1300)
-    new_invite(pg, 'Jardim', wait=2000)
+    # com data: a capa tem a contagem regressiva (sem data, o convite nasce sem ela)
+    new_invite(pg, 'Jardim', wait=2000, day='2027-10-10')
     wait_saved(pg)
     did = pg.url.split('#/Editor/')[1]
     state['dnd'] = did
@@ -1469,7 +1496,7 @@ def t_pedido(pg, browser):
     cp = ctx.new_page(); cp.set_default_timeout(8000)
     cp.on('pageerror', lambda e: errors.append('[pedido] %s' % e))
     cp.goto(BASE + 'pedido'); cp.wait_for_timeout(1200)
-    ok('Pedido: formulário abre sem login em /pedido', count(cp, '[data-testid="pd-etapa"]') == 1 and 'Etapa 1 de 5' in text(cp), text(cp)[:200])
+    ok('Pedido: formulário abre sem login em /pedido', count(cp, '[data-testid="pd-etapa"]') == 1 and 'Etapa 1 de 7' in text(cp), text(cp)[:200])
     cp.click('[data-testid="pd-continuar"]'); cp.wait_for_timeout(200)
     ok('Pedido: exige o tipo de evento', 'Escolha o tipo de evento' in text(cp))
     cp.click('[data-kind="casamento"]'); cp.click('[data-testid="pd-continuar"]'); cp.wait_for_timeout(200)
@@ -1491,16 +1518,21 @@ def t_pedido(pg, browser):
     cp.click('button:has-text("Ver todos os visuais")'); cp.wait_for_timeout(300)
     ok('Pedido: "Ver todos os visuais" mostra os outros tipos', count(cp, '[data-theme="festa"]') == 1)
     cp.reload(); cp.wait_for_timeout(1200)
-    ok('Pedido: rascunho guardado ao recarregar a página', 'Etapa 2 de 5' in text(cp) and '2 visuais escolhidos' in cp.inner_text('[data-testid="pd-escolhidos"]'))
+    ok('Pedido: rascunho guardado ao recarregar a página', 'Etapa 2 de 7' in text(cp) and '2 visuais escolhidos' in cp.inner_text('[data-testid="pd-escolhidos"]'))
     cp.click('[data-testid="pd-continuar"]'); cp.wait_for_timeout(300)
     cp.set_input_files('#pd-foto-principal', FIX + 'foto.png'); cp.wait_for_timeout(1500)
     cp.set_input_files('#pd-galeria', [FIX + 'foto.png', FIX + 'paisagem.jpg']); cp.wait_for_timeout(2500)
     cp.set_input_files('#pd-foto-local', FIX + 'paisagem.jpg'); cp.wait_for_timeout(1500)
     ok('Pedido: fotos enviadas sem login (principal, galeria e local)', count(cp, '[data-testid="pd-foto-principal"] img') == 1 and count(cp, '[data-testid="pd-galeria-item"]') == 2 and count(cp, '[data-testid="pd-foto-local"] img') == 1, text(cp)[-300:])
     cp.click('[data-testid="pd-continuar"]'); cp.wait_for_timeout(300)
+    ok('Pedido: etapa 4 é capa e abertura', 'Etapa 4 de 7' in text(cp) and count(cp, '[data-layout]') == 15 and count(cp, '[data-anim]') == 18, text(cp)[:120])
     ok('Pedido: frase da capa sugere o texto padrão do tipo', 'convidam para a celebração' in (cp.get_attribute('#pd-frase', 'placeholder') or ''))
+    cp.select_option('#pd-musica', 'valsa')
+    cp.click('[data-testid="pd-continuar"]'); cp.wait_for_timeout(300)
+    ok('Pedido: etapa 5 é cores e letras', 'Etapa 5 de 7' in text(cp) and count(cp, '[data-palette]') == 24 and count(cp, '[data-font]') == 16 and count(cp, '[data-body]') == 3)
+    cp.click('[data-testid="pd-continuar"]'); cp.wait_for_timeout(300)
     cp.fill('#pd-traje', 'Esporte fino'); cp.fill('#pd-prog', '16h30 Cerimônia\n18h Jantar\n20h Festa')
-    cp.fill('#pd-presentes', 'www.listadopresente.com.br/helena'); cp.fill('#pd-orient', 'Estacionamento no local'); cp.select_option('#pd-musica', 'valsa')
+    cp.fill('#pd-presentes', 'www.listadopresente.com.br/helena'); cp.fill('#pd-orient', 'Estacionamento no local')
     cp.click('[data-testid="pd-continuar"]'); cp.wait_for_timeout(300)
     ok('Pedido: resumo antes de enviar', '2 visuais' in text(cp) and '4 fotos' in text(cp), text(cp)[:300])
     cp.click('[data-testid="pd-enviar"]'); cp.wait_for_timeout(300)
@@ -1522,8 +1554,16 @@ def t_pedido(pg, browser):
     st = cp.evaluate("fetch('/api/upload?name=x.png', {method: 'POST', headers: {'Content-Type': 'image/png'}, body: 'x'}).then(r => r.status)")
     ok('Pedido: envio de arquivo sem login e sem código recusado', st == 401, st)
     key = cp.evaluate("fetch('/api/pedidos?action=start', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'}).then(r => r.json()).then(d => d.key)")
+    st = cp.evaluate("(k) => fetch('/api/upload?name=x.mp4&pedido=' + k, {method: 'POST', headers: {'Content-Type': 'video/mp4'}, body: 'x'}).then(r => r.status)", key)
+    ok('Pedido: código do pedido não envia vídeo', st == 415, st)
+    st = cp.evaluate("(k) => fetch('/api/upload?name=x.svg&pedido=' + k, {method: 'POST', headers: {'Content-Type': 'image/svg+xml'}, body: '<svg/>'}).then(r => r.status)", key)
+    ok('Pedido: código do pedido não envia SVG', st == 415, st)
     st = cp.evaluate("(k) => fetch('/api/upload?name=x.mp3&pedido=' + k, {method: 'POST', headers: {'Content-Type': 'audio/mpeg'}, body: 'x'}).then(r => r.status)", key)
-    ok('Pedido: código do pedido só envia fotos', st == 415, st)
+    ok('Pedido: código do pedido envia a música', st == 200, st)
+    st, _ = cp.evaluate(J, ['POST', '/api/pedidos?action=send', _j.dumps(dict(base, custom={'byTheme': {'jardim': {'colors': {'bg': 'red'}}}}))])
+    ok('Pedido: recusa cor personalizada inválida', st == 400, st)
+    st, _ = cp.evaluate(J, ['POST', '/api/pedidos?action=send', _j.dumps(dict(base, custom={'musicFile': {'url': 'https://exemplo.com/m.mp3'}}))])
+    ok('Pedido: recusa música de fora da plataforma', st == 400, st)
     st, _ = cp.evaluate(J, ['GET', '/api/pedidos', None])
     ok('Pedido: lista de pedidos só para administradores', st == 401, st)
     ctx.close()
@@ -1581,6 +1621,51 @@ def t_pedido(pg, browser):
     pg.screenshot(path=os.environ['SHOTS'] + '/pedidos.png', full_page=True) if os.environ.get('SHOTS') else None
 
 
+def t_confra(pg, browser):
+    """Confraternização (tipo e temas novos), criação pela plataforma com personalizações e capa com foto em todos os layouts."""
+    import json as _j
+    go(pg, 'Temas', 1300)
+    pg.click('button:has-text("Confraternização")'); pg.wait_for_timeout(400)
+    ids = ['brinde', 'amigosecreto', 'happyhour', 'churrasco', 'reencontro']
+    ok('Temas: categoria Confraternização com os 5 temas novos', all(count(pg, '[aria-label="Tema ' + n + '"]') == 1 for n in ['Brinde', 'Amigo secreto', 'Happy hour', 'Churrasco', 'Reencontro']) and count(pg, '[data-testid="badge-novo"]') >= 5)
+    pg.click('[aria-label="Tema Happy hour"]'); pg.click('button:has-text("Usar este tema")'); pg.wait_for_timeout(1200)
+    ok('Temas: "Usar este tema" abre a criação com o visual escolhido', '#/Novo' in pg.url, pg.url)
+    pg.click('[data-kind="confraternizacao"]')
+    ok('Confraternização: rótulo e exemplo do nome', 'Nome da confraternização' in text(pg) and 'Fim de ano da equipe' in (pg.get_attribute('#pd-names', 'placeholder') or ''))
+    pg.fill('#pd-names', 'Fim de ano da Acme'); pg.fill('#pd-day', '2027-12-10'); pg.fill('#pd-time', '19:30')
+    pg.click('[data-testid="pd-continuar"]'); pg.wait_for_timeout(800)
+    shown = [pg.locator('[data-theme]').nth(i).get_attribute('data-theme') for i in range(count(pg, '[data-theme]'))]
+    ok('Confraternização: galeria filtrada com os temas do tipo e o escolhido marcado', set(ids) <= set(shown) and pg.get_attribute('[data-theme="happyhour"]', 'aria-pressed') == 'true', shown)
+    pg.click('[data-testid="pd-continuar"]'); pg.wait_for_timeout(400)
+    pg.set_input_files('#pd-foto-principal', FIX + 'foto.png'); pg.wait_for_timeout(1800)
+    pg.click('[data-testid="pd-continuar"]'); pg.wait_for_timeout(600)
+    ok('Capa: todos os 15 desenhos mostram a foto enviada', pg.evaluate("() => [...document.querySelectorAll('[data-layout]')].every(b => b.innerHTML.includes('/api/upload'))"))
+    pg.click('[data-layout="deco"]'); pg.click('[data-anim="confete"]'); pg.fill('#pd-kicker', 'Confra 2027'); pg.wait_for_timeout(300)
+    pg.click('[data-testid="pd-continuar"]'); pg.wait_for_timeout(500)
+    pg.click('[data-palette="Festa"]'); pg.click('[data-font="unbounded"]'); pg.wait_for_timeout(300)
+    pg.click('[data-testid="pd-continuar"]'); pg.wait_for_timeout(500)
+    pg.fill('#pd-tx-capa-c5', 'Bora!'); pg.wait_for_timeout(300)
+    pv = pg.evaluate('window.__ciPrevia')
+    pg.click('[data-testid="pd-continuar"]'); pg.wait_for_timeout(400)
+    pg.click('[data-testid="pd-criar"]'); pg.wait_for_timeout(2200)
+    ok('Criação: abre o editor', '#/Editor/' in pg.url, pg.url)
+    iid = pg.url.split('#/Editor/')[1].split('?')[0]
+    inv = pg.evaluate("(id) => fetch('/api/invites?id=' + id).then(r => r.json())", iid)
+    t = inv['theme']
+    ok('Criação: convite nasce com as personalizações', inv['title'] == 'Fim de ano da Acme' and inv['kicker'] == 'Confra 2027' and t['baseName'] == 'Happy hour' and t['layout'] == 'deco' and t['anim'] == 'confete' and t['bg'] == '#C2361F' and t['fontKey'] == 'unbounded'
+       and inv['pages'][0]['blocks'][-1]['text'] == 'Bora!' and inv['setup']['kind'] == 'confraternizacao', [inv['title'], inv['kicker'], t.get('layout'), t.get('anim'), t.get('bg')])
+    ok('Criação: igual à prévia (tema, abertura, música e textos)', all(_j.dumps(inv[k], sort_keys=True) == _j.dumps(pv[k], sort_keys=True) for k in ['theme', 'kicker', 'opening', 'music', 'title', 'eventDate']) and [b['text'] for p in inv['pages'] for b in p['blocks']] == [b['text'] for p in pv['pages'] for b in p['blocks']])
+    ok('Criação: rascunho da criação limpo', pg.evaluate("localStorage.getItem('ci:criar')") in (None, 'null'))
+    # abertura do convidado mostra a capa com a foto
+    pg.evaluate("(id) => fetch('/api/invites?action=publish&id=' + id, {method: 'PUT', headers: {'content-type': 'application/json'}, body: JSON.stringify({on: true})})", iid); pg.wait_for_timeout(300)
+    g = browser.new_context(viewport={'width': 390, 'height': 844}).new_page()
+    g.goto(BASE + 'c/' + iid); g.wait_for_timeout(2500)
+    ok('Convidado: abertura escolhida com a chamada personalizada', 'CONFRA 2027' in text(g).upper() and count(g, '[aria-label="Toque para abrir o convite"]') == 1)
+    g.click('[aria-label="Toque para abrir o convite"]'); g.wait_for_timeout(3000)
+    ok('Convidado: capa (art déco) com a foto enviada e o botão reescrito', g.evaluate("() => [...document.querySelectorAll('img')].some(i => i.src.includes('/api/upload'))") and 'Bora!' in text(g), text(g)[:200])
+    g.context.close()
+
+
 def t_pedido_previa(pg, browser):
     """Pedido com prévia ao vivo: cada campo aparece na prévia enquanto é preenchido, e a prévia é igual ao convite montado."""
     import json as _j, datetime as _dt
@@ -1621,9 +1706,6 @@ def t_pedido_previa(pg, browser):
     ok('Prévia: segundo visual vira a versão 2 (Save the Date com nomes em versalete e data)', pv2['theme']['baseName'] == 'Save the Date' and count(d, A + ' [data-testid="pv-versao"]') == 2 and 'HELENA & RAFAEL' in at() and '11 . 09 . 2027' in at(), at()[:200])
     d.click(A + ' [data-testid="pv-versao"]:has-text("1.")'); d.wait_for_timeout(500)
     ok('Prévia: troca entre as versões', prev()['theme']['baseName'] == 'Jardim botânico')
-    d.set_input_files('#pd-paleta-foto', FIX + 'paisagem.jpg'); d.wait_for_timeout(1500)
-    pal = d.evaluate("JSON.parse(localStorage.getItem('ci:pedido')).palette")
-    ok('Prévia: cores da foto de referência aplicadas', pal and prev()['theme']['bg'] == pal['bg'] and prev()['theme']['accent'] == pal['accent'], [pal, prev()['theme'].get('bg')])
     d.click('[data-testid="pd-continuar"]'); d.wait_for_timeout(600)
     # fotos
     d.set_input_files('#pd-foto-principal', FIX + 'foto.png'); d.wait_for_timeout(1800)
@@ -1634,22 +1716,59 @@ def t_pedido_previa(pg, browser):
     d.set_input_files('#pd-foto-local', FIX + 'paisagem.jpg'); d.wait_for_timeout(1800)
     ok('Prévia: foto do local nos detalhes', any(b['type'] == 'mapa' and (b.get('photoUrl') or '').startswith('/api/upload') for b in prev()['pages'][1]['blocks']) and 'Fazenda Santa Clara' in at())
     d.click('[data-testid="pd-continuar"]'); d.wait_for_timeout(600)
-    # textos
+    # capa e abertura (por versão: a versão 1 está na prévia)
     d.fill('#pd-frase', 'Vamos celebrar juntos!'); d.wait_for_timeout(400)
     page('Capa')
     ok('Prévia: frase da capa', 'Vamos celebrar juntos!' in at())
+    ok('Capa: escolha de versão para ajustar', count(d, '[data-testid="pd-ajuste-versao"]') == 2)
+    ok('Capa: miniaturas mostram a foto principal (inclusive nos layouts só de letras)', d.locator('[data-layout="centro"] [data-capa-foto]').count() == 1 and 'api/upload' in (d.locator('[data-layout="foto-topo"]').inner_html()))
+    d.click('[data-layout="polaroid"]'); d.click('[data-anim="cortina"]'); d.wait_for_timeout(300)
+    d.fill('#pd-kicker', 'Nosso casamento'); d.fill('#pd-headline', 'Chegou o convite!'); d.select_option('#pd-fx', 'coracoes'); d.wait_for_timeout(400)
+    ok('Capa: layout, abertura, efeito, chamada e frase da abertura na versão 1', prev()['theme']['layout'] == 'polaroid' and prev()['theme']['anim'] == 'cortina' and prev()['theme']['fx'] == 'coracoes' and prev()['kicker'] == 'Nosso casamento' and prev()['opening']['headline'] == 'Chegou o convite!', [prev()['theme'].get('layout'), prev()['theme'].get('anim'), prev()['kicker']])
+    d.click('[data-testid="pd-ajuste-versao"]:has-text("2.")'); d.wait_for_timeout(400)
+    ok('Capa: a versão 2 continua com a capa e a abertura dela, e com a chamada comum', prev()['theme']['baseName'] == 'Save the Date' and prev()['theme']['layout'] != 'polaroid' and prev()['theme']['anim'] != 'cortina' and prev()['kicker'] == 'Nosso casamento')
+    d.click('[data-testid="pd-ajuste-versao"]:has-text("1.")'); d.wait_for_timeout(300)
+    d.select_option('#pd-musica', 'valsa'); d.wait_for_timeout(400)
+    ok('Prévia: música escolhida no convite', prev()['music']['kind'] == 'biblioteca' and prev()['music']['preset'] == 'valsa')
+    d.select_option('#pd-musica', 'arquivo'); d.wait_for_timeout(200)
+    d.set_input_files('#pd-musica-arquivo', FIX + 'tom.wav'); d.wait_for_timeout(1800)
+    ok('Música: arquivo próprio enviado sem login', count(d, '[data-testid="pd-musica-enviada"]') == 1 and prev()['music']['kind'] == 'arquivo' and (prev()['music'].get('fileUrl') or '').startswith('/api/upload'), prev()['music'])
+    d.click('[data-testid="pd-musica-enviada"] button'); d.wait_for_timeout(200)
+    d.select_option('#pd-musica', 'valsa'); d.wait_for_timeout(300)
+    ok('Música: volta para a da biblioteca', prev()['music']['kind'] == 'biblioteca')
+    d.click(A + ' [data-testid="pv-abertura"]'); d.wait_for_timeout(700)
+    ok('Prévia: "Ver a abertura" mostra a abertura', len(nav()) == 0 and count(d, A + ' [data-som]') >= 1, nav())
+    d.focus('#pd-frase'); d.wait_for_timeout(500)
+    ok('Prévia: voltar a um campo volta para as páginas', len(nav()) > 0)
+    d.click('[data-testid="pd-continuar"]'); d.wait_for_timeout(600)
+    # cores e letras
+    d.click('[data-palette="Lavanda"]'); d.click('[data-font="cinzel"]'); d.click('[data-body="cormorant"]'); d.click('#pd-italico'); d.wait_for_timeout(400)
+    t1 = prev()['theme']
+    ok('Cores e letras: paleta, letra do título, itálico e letra dos textos', t1['bg'] == '#EDE8F5' and t1['accent'] == '#6E51A0' and t1['fontKey'] == 'cinzel' and t1['italic'] is True and t1['bodyKey'] == 'cormorant' and 'Lavanda' in text(d), t1)
+    d.evaluate("() => { const i = document.querySelector('#pd-cor-accent'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, '#ffd166'); i.dispatchEvent(new Event('input', {bubbles: true})); }"); d.wait_for_timeout(400)
+    ok('Cores e letras: cor livre e texto do botão legível', prev()['theme']['accent'] == '#FFD166' and prev()['theme']['btnFg'] == '#1B1916', [prev()['theme'].get('accent'), prev()['theme'].get('btnFg')])
+    d.click('[data-testid="pd-cores-originais"]'); d.wait_for_timeout(300)
+    ok('Cores e letras: volta às cores do visual', prev()['theme']['bg'] != '#EDE8F5')
+    d.click('[data-palette="Lavanda"]'); d.wait_for_timeout(300)
+    d.set_input_files('#pd-paleta-foto', FIX + 'paisagem.jpg'); d.wait_for_timeout(1500)
+    pal = d.evaluate("JSON.parse(localStorage.getItem('ci:pedido')).palette")
+    ok('Prévia: cores da foto de referência aplicadas (no lugar da paleta)', pal and prev()['theme']['bg'] == pal['bg'] and prev()['theme']['accent'] == pal['accent'], [pal, prev()['theme'].get('bg')])
+    d.click('[data-testid="pd-continuar"]'); d.wait_for_timeout(600)
+    # textos
     d.fill('#pd-traje', 'Esporte fino'); d.fill('#pd-orient', 'Estacionamento no local\nCrianças são bem-vindas'); d.fill('#pd-presentes', 'www.listadopresente.com.br/helena'); d.wait_for_timeout(500)
     ok('Prévia: traje, orientações e botão da lista de presentes', 'Traje: Esporte fino' in at() and 'Crianças são bem-vindas' in at() and 'Lista de presentes' in at(), at()[:500])
     btn = [b for b in prev()['pages'][1]['blocks'] if b['type'] == 'botao'][0]
     ok('Prévia: lista de presentes com https:// completado', btn.get('dest') == 'https://www.listadopresente.com.br/helena', btn)
     d.fill('#pd-prog', '16h Cerimônia\n18h Jantar\n20h Festa'); d.wait_for_timeout(600)
     ok('Prévia: programação vira página e a prévia vai até ela', any('Programação' in x for x in nav()) and '18h' in at() and 'Jantar' in at(), [nav(), at()[:200]])
-    d.select_option('#pd-musica', 'valsa'); d.wait_for_timeout(400)
-    ok('Prévia: música escolhida no convite', prev()['music']['kind'] == 'biblioteca' and prev()['music']['preset'] == 'valsa')
-    d.click(A + ' [data-testid="pv-abertura"]'); d.wait_for_timeout(700)
-    ok('Prévia: "Ver a abertura" mostra a abertura', len(nav()) == 0 and count(d, A + ' [data-som]') >= 1, nav())
-    d.focus('#pd-traje'); d.wait_for_timeout(500)
-    ok('Prévia: voltar a um campo volta para as páginas', 'Traje: Esporte fino' in at() and len(nav()) > 0)
+    # texto de cada página: muda na hora e volta ao automático
+    ok('Textos: todas as páginas com texto para revisar', all(count(d, '#pd-tx-' + x) == 1 for x in ['capa-c2', 'capa-c5', 'detalhes-d1', 'programacao-r1', 'galeria-g1', 'presenca-p1', 'presenca-p2']))
+    d.fill('#pd-tx-detalhes-d1', 'Onde e quando'); d.fill('#pd-tx-presenca-p1', 'Vem com a gente?'); d.wait_for_timeout(500)
+    ok('Textos: a prévia mostra o texto reescrito', 'Vem com a gente?' in at() and [b for b in prev()['pages'][1]['blocks'] if b['id'] == 'd1'][0]['text'] == 'Onde e quando', at()[:200])
+    d.fill('#pd-tx-capa-c5', 'Abrir'); d.wait_for_timeout(300)
+    d.locator('#pd-tx-capa-c5').locator('xpath=..').locator('[data-testid="pd-tx-restaurar"]').click(); d.wait_for_timeout(300)
+    ok('Textos: "Usar o texto automático" desfaz', [b for b in prev()['pages'][0]['blocks'] if b['id'] == 'c5'][0]['text'] == 'Ver detalhes')
+    d.fill('#pd-traje', 'Esporte fino'); d.wait_for_timeout(300)
     # guarda a prévia de cada versão para comparar com o que o servidor monta
     previews = []
     for i in (1, 2):
@@ -1675,6 +1794,9 @@ def t_pedido_previa(pg, browser):
        and f['photos']['main'] and f['photos']['venue'] and len(f['photos']['gallery']) == 2 and f['phrase'] == 'Vamos celebrar juntos!' and f['dress'] == 'Esporte fino'
        and f['notes'] == 'Estacionamento no local\nCrianças são bem-vindas' and f['program'] == '16h Cerimônia\n18h Jantar\n20h Festa' and f['gifts'] == 'https://www.listadopresente.com.br/helena'
        and f['music'] == 'valsa' and f['contact']['email'] == 'helena.prado@exemplo.com', {k: f.get(k) for k in ['kind', 'names', 'day', 'time', 'placeUrl', 'themes', 'gifts', 'music']})
+    cu = f.get('custom') or {}
+    ok('Pedido: personalizações gravadas', cu.get('kicker') == 'Nosso casamento' and cu.get('headline') == 'Chegou o convite!' and cu.get('texts', {}).get('presenca/p1:titulo') == 'Vem com a gente?'
+       and (cu.get('byTheme') or {}).get('botanico', {}).get('layout') == 'polaroid' and 'savedate' not in (cu.get('byTheme') or {}), cu)
     # convite montado, visto como convidado (página por página)
     go(pg, 'c/' + o['invites'][0], 2200)
     if count(pg, '[data-som="nao"]'): pg.click('[data-som="nao"]'); pg.wait_for_timeout(3500)
@@ -1942,11 +2064,8 @@ def t_design(pg, browser):
 def t_ux(pg, browser):
     # novo convite completo: casamento com Save the Date
     go(pg, 'Main', 1200)
-    pg.click('a.newbtn'); pg.wait_for_timeout(800)
-    pg.click('button.nv-type:has-text("Casamento")'); pg.fill('#nv-names', 'Amanda & Flávio')
-    pg.fill('#nv-day', '2027-06-05'); pg.fill('#nv-time', '17:00'); pg.fill('#nv-place', 'Recafé'); pg.fill('#nv-addr', 'Rua Mariana Junqueira, 33, Ribeirão Preto')
-    pg.click('button:has-text("Escolher o visual")'); pg.wait_for_timeout(1200)
-    pg.click('[aria-label="Tema Save the Date"]'); pg.click('button:has-text("Criar convite")'); pg.wait_for_timeout(2500)
+    pg.click('a.newbtn'); pg.wait_for_timeout(1000)
+    wizard(pg, 'Casamento', 'Amanda & Flávio', theme='savedate', day='2027-06-05', time='17:00', place='Recafé', addr='Rua Mariana Junqueira, 33, Ribeirão Preto', wait=2500)
     uid = pg.url.split('#/Editor/')[1]
     wait_saved(pg)
     ok('UX: Save the Date nasce com nomes e data', count(pg, '[data-canvas] [data-bid] >> text=AMANDA & FLÁVIO') == 1 and count(pg, '[data-canvas] [data-bid] >> text=05 . 06 . 2027') == 1)
@@ -1984,16 +2103,14 @@ def t_ux(pg, browser):
     # revisão antes de publicar
     pg.click('[data-testid="publish-btn"]'); pg.wait_for_timeout(300)
     rv = pg.inner_text('[data-testid="review-list"]')
-    ok('UX: revisão aponta texto de exemplo e fotos sem imagem', 'Textos do convite' in rv and 'fotos sem imagem' in rv and 'Data e horário' in rv, rv)
+    # a criação já monta o convite sem textos e fotos de exemplo: só o bloco novo ("Escreva aqui.") fica pendente
+    ok('UX: revisão aponta texto de exemplo', 'Textos do convite' in rv and 'fotos sem imagem' not in rv and 'Data e horário' in rv, rv)
+    chip0 = pg.inner_text('[data-testid="ready-chip"]')
     ok('UX: revisão confirma local e prazo', 'Recafé' in rv and 'até ' in rv, rv)
     pg.click('[data-testid="review-list"] li:has-text("Textos do convite") button'); pg.wait_for_timeout(400)
     ok('UX: Corrigir leva ao bloco com texto de exemplo', count(pg, '[aria-labelledby="pub-title"]') == 0 and pg.input_value('#blk-text') == 'Escreva aqui.', pg.input_value('#blk-text') if count(pg, '#blk-text') else '')
-    pg.fill('#blk-text', 'Com amor, Amanda e Flávio'); pg.wait_for_timeout(300)
-    pg.click('[data-testid="ready-chip"]'); pg.wait_for_timeout(300)
-    pg.click('[data-testid="review-list"] li:has-text("Textos do convite") button'); pg.wait_for_timeout(400)
-    ok('UX: próximo texto de exemplo (orientações)', 'Outras orientações' in pg.input_value('#blk-text'), pg.input_value('#blk-text'))
-    pg.fill('#blk-text', 'Traje: esporte fino\nEstacionamento no local'); pg.wait_for_timeout(1200)
-    ok('UX: prontidão sobe ao corrigir', 'Pronto para publicar: 4 de 5' in pg.inner_text('[data-testid="ready-chip"]'), pg.inner_text('[data-testid="ready-chip"]'))
+    pg.fill('#blk-text', 'Com amor, Amanda e Flávio'); pg.wait_for_timeout(1200)
+    ok('UX: prontidão sobe ao corrigir', pg.inner_text('[data-testid="ready-chip"]') != chip0, [chip0, pg.inner_text('[data-testid="ready-chip"]')])
     publish(pg)
     # celular: editor com barra inferior
     m = browser.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
@@ -2280,11 +2397,16 @@ def t_autosservico_ui(browser):
     p.goto(BASE + 'criar'); p.wait_for_timeout(1200)
     ok('Site: /criar mostra o preço e "Começar grátis"', 'R$ 49,90' in text(p) and count(p, '[data-testid="criar-comecar"]') == 1)
     p.click('[data-testid="criar-comecar"]'); p.wait_for_timeout(900)
-    p.click('button.nv-type:has-text("Aniversário")'); p.fill('#nv-names', 'Caio'); p.fill('#nv-day', '2027-08-20'); p.fill('#nv-time', '20:00')
-    p.click('button:has-text("Escolher o visual")'); p.wait_for_timeout(1500)
-    ok('Site: galeria de temas abre sem conta', count(p, '[aria-label^="Tema "]') > 3)
-    p.locator('[aria-label^="Tema "]').first.click(); p.wait_for_timeout(300)
-    p.click('button:has-text("Criar convite")'); p.wait_for_timeout(700)
+    p.click('[data-kind="aniversario"]'); p.fill('#pd-names', 'Caio'); p.fill('#pd-day', '2027-08-20'); p.fill('#pd-time', '20:00')
+    p.click('[data-testid="pd-continuar"]'); p.wait_for_timeout(1200)
+    ok('Site: galeria de visuais abre sem conta', count(p, '[data-theme]') > 3)
+    p.locator('[data-theme]').first.click(); p.wait_for_timeout(300)
+    p.click('[data-testid="pd-continuar"]'); p.wait_for_timeout(400)
+    p.set_input_files('#pd-foto-principal', FIX + 'foto.png'); p.wait_for_timeout(1800)
+    ok('Site: foto enviada antes de ter conta', count(p, '[data-testid="pd-foto-principal"] img') == 1)
+    for _ in range(4):
+        p.click('[data-testid="pd-continuar"]'); p.wait_for_timeout(300)
+    p.click('[data-testid="pd-criar"]'); p.wait_for_timeout(700)
     ok('Site: conta pedida ao escolher o visual', count(p, '[data-testid="modal-cadastro"]') == 1)
     p.fill('#cd-nome', 'Caio Lima'); p.fill('#cd-email', 'caio@exemplo.com'); p.fill('#cd-senha', 'boa-senha-9')
     p.click('[data-testid="cadastro-enviar"]'); p.wait_for_timeout(500)
@@ -2328,7 +2450,7 @@ def main():
       for name, fn, arg in [('login', t_login, pg), ('criar', t_create, pg), ('editar', t_edit_persist, pg), ('prévia', t_preview, pg),
                             ('rascunho', t_unpublished_guest, b), ('publicar', t_publish, pg), ('convidado', t_guest, b),
                             ('respostas', t_rsvps, pg), ('painel', t_dashboard, pg), ('desfazer', t_undo, pg),
-                            ('trocar tema', t_change_theme, pg), ('tema próprio', t_custom_theme, pg), ('abertura', lambda: t_opening(pg, b), None), ('fotos', lambda: t_photos(pg, b), None), ('arrastar', lambda: t_dnd(pg, b), None), ('carregamento', lambda: t_loading(pg, b), None), ('faixas', t_tap_margin, b), ('animação', t_open_anim, b), ('personalizado', lambda: t_personal(pg, b), None), ('robustez', lambda: t_robust(pg, b), None), ('usuários', lambda: t_users(pg, b), None), ('cliente', lambda: t_client(pg, b), None), ('pedido', lambda: t_pedido(pg, b), None), ('pedido prévia', lambda: t_pedido_previa(pg, b), None), ('som sem abertura', lambda: t_sound_pill(pg, b), None), ('menu de páginas', lambda: t_nav(pg, b), None), ('segurança', lambda: t_security(pg, b), None), ('mídia', lambda: t_media_limits(pg, b), None), ('save the date', lambda: t_savedate(pg), None), ('backup', lambda: t_backup(pg, b), None), ('nova experiência', lambda: t_ux(pg, b), None), ('design', lambda: t_design(pg, b), None), ('autosserviço', lambda: t_autosservico(pg, b), None), ('autosserviço tela', t_autosservico_ui, b), ('login extra', t_login_extras, b), ('sair', t_logout, pg), ('celular', t_mobile, pg)]:
+                            ('trocar tema', t_change_theme, pg), ('tema próprio', t_custom_theme, pg), ('abertura', lambda: t_opening(pg, b), None), ('fotos', lambda: t_photos(pg, b), None), ('arrastar', lambda: t_dnd(pg, b), None), ('carregamento', lambda: t_loading(pg, b), None), ('faixas', t_tap_margin, b), ('animação', t_open_anim, b), ('personalizado', lambda: t_personal(pg, b), None), ('robustez', lambda: t_robust(pg, b), None), ('usuários', lambda: t_users(pg, b), None), ('cliente', lambda: t_client(pg, b), None), ('pedido', lambda: t_pedido(pg, b), None), ('pedido prévia', lambda: t_pedido_previa(pg, b), None), ('confraternização', lambda: t_confra(pg, b), None), ('som sem abertura', lambda: t_sound_pill(pg, b), None), ('menu de páginas', lambda: t_nav(pg, b), None), ('segurança', lambda: t_security(pg, b), None), ('mídia', lambda: t_media_limits(pg, b), None), ('save the date', lambda: t_savedate(pg), None), ('backup', lambda: t_backup(pg, b), None), ('nova experiência', lambda: t_ux(pg, b), None), ('design', lambda: t_design(pg, b), None), ('autosserviço', lambda: t_autosservico(pg, b), None), ('autosserviço tela', t_autosservico_ui, b), ('login extra', t_login_extras, b), ('sair', t_logout, pg), ('celular', t_mobile, pg)]:
           safe(name, fn, arg)
       b.close()
 

@@ -1,6 +1,6 @@
 // Catálogo dos temas prontos. Usado pela galeria de temas, pelo formulário de pedido e pelo
 // servidor, que monta os convites dos pedidos sem passar pelo navegador.
-import { fontKeyOf } from './fontes.js';
+import { fontKeyOf, FONTS } from './fontes.js';
 
 function build() {
   const CG = "'Cormorant Garamond', Georgia, serif", PF = "'Playfair Display', Georgia, serif", BM = "'Bodoni Moda', Georgia, serif";
@@ -40,6 +40,12 @@ function build() {
     t('mono', 'Monocromo', 'Corporativo', 'Preto e branco, tipografia forte e editorial.', '#F2F2F0', '#111111', '#111111', '#111111', '#DADAD6', '#F2F2F0', SY, '800', 'normal', 'editorial', 'iris', '0px', 'Lançamento', 'Coleção Outono', '18 · 03 · 2027', 0.85),
     t('tech', 'Tech', 'Corporativo', 'Escuro e azul elétrico para eventos de tecnologia.', '#0B0F14', '#E6EDF3', '#4F8CFF', '#111925', '#18202B', '#0B0F14', SY, '800', 'normal', 'editorial', 'portas', '6px', 'Conferência', 'Dev Summit 27', '14 · 05 · 2027', 0.85),
     t('conferencia', 'Conferência', 'Corporativo', 'Branco limpo com azul-marinho e coral.', '#FFFFFF', '#0F2A44', '#C23E22', '#0F2A44', '#EEF1F5', '#FFFFFF', PJ, '800', 'normal', 'dividido', 'iris', '8px', 'Workshop', 'Inovação em Saúde', '08 · 06 · 2027', 0.85),
+    // Confraternização (02/12/2026): todos com espaço para foto na capa
+    Object.assign(t('brinde', 'Brinde', 'Confraternização', 'Azul-noite e dourado, brilhos no fundo e confete ao abrir.', '#1C1B2E', '#F6EEDC', '#E3C27A', '#2A2944', '#2C2B47', '#1C1B2E', PF, '600', 'normal', 'foto-topo', 'confete', '999px', 'Confraternização', 'Brinde de fim de ano', '12 · 12 · 2026', 0.9), { fx: 'brilhos', isNew: true }),
+    Object.assign(t('amigosecreto', 'Amigo secreto', 'Confraternização', 'Vermelho e creme, fotos em polaroid e um presente que se abre.', '#F7EFE4', '#5A1414', '#C0392B', '#E9D8C2', '#EAD9C6', '#FFFFFF', BG, '800', 'normal', 'polaroid', 'presente', '12px', 'Amigo secreto', 'Amigo secreto da turma', '19 · 12 · 2026', 0.85), { isNew: true }),
+    Object.assign(t('happyhour', 'Happy hour', 'Confraternização', 'Verde-petróleo e âmbar, foto de fundo e portas que se abrem.', '#0F3B3A', '#FFF3E0', '#F4A340', '#14504E', '#175A57', '#2B1A06', SY, '800', 'normal', 'foto-fundo', 'portas', '8px', 'Happy hour', 'Happy Hour da Equipe', '05 · 12 · 2026', 0.85), { isNew: true }),
+    Object.assign(t('churrasco', 'Churrasco', 'Confraternização', 'Tons de brasa e madeira, colagem de fotos e clima descontraído.', '#F3E6D3', '#3B2416', '#B5532A', '#E2CBAE', '#E6D2B6', '#FFF6EA', JO, '700', 'normal', 'colagem', 'cortina', '6px', 'Confraternização', 'Churras da Firma', '14 · 11 · 2026'), { isNew: true }),
+    Object.assign(t('reencontro', 'Reencontro', 'Confraternização', 'Verde-sálvia e terracota, foto em arco e capa que vira como um livro.', '#EAF0E6', '#24382B', '#C56A3D', '#D5E2CF', '#D9E4D3', '#FFFFFF', FR, '600', 'normal', 'arco', 'livro', '999px', 'Reencontro', 'Reencontro da Turma 2016', '08 · 08 · 2027'), { isNew: true }),
     Object.assign(t('gatsby', 'Gatsby', 'Formatura', 'Art déco em preto e dourado, monograma e brilhos.', '#121212', '#F1E6C8', '#C9A24B', '#1C1C1C', '#2A2620', '#121212', CZ, '600', 'normal', 'deco', 'monograma', '0px', 'Baile de gala', 'Noite de Gala', '11 · 12 · 2027', 0.8), { fx: 'brilhos', pageFx: 'zoom', isNew: true }),
     t('classico', 'Clássico', 'Formatura', 'Preto e dourado para formaturas e galas.', '#222026', '#E9E2CF', '#C9A961', '#5A1622', '#34313A', '#222026', CG, '600', 'normal', 'moldura', 'cortina', '2px', 'Formatura', 'Turma 2026', '03 · 10 · 2026'),
     t('bordo', 'Bordô', 'Formatura', 'Vinho e caramelo para galas e jantares.', '#3A0F1C', '#F5E6D8', '#D9A35B', '#5A1A2B', '#521728', '#3A0F1C', PF, '600', 'normal', 'moldura', 'portas', '2px', 'Jantar de gala', 'Baile de Formatura', '11 · 12 · 2026', 0.85),
@@ -76,5 +82,20 @@ export function themePayload(x) {
   };
 }
 
+// Tema criado por um usuário (formato de /api/themes) no formato da galeria
+export function customTheme(c) {
+  const F = FONTS[c.fontKey] || FONTS.cormorant;
+  const rad = { pilula: '999px', arredondado: '10px', reto: '0px' };
+  return {
+    id: 'custom:' + c.id, themeId: c.id, name: c.name, cat: 'Temas criados',
+    canEdit: c.canEdit !== false, mine: c.mine !== false, createdAt: c.createdAt || '',
+    bg: c.bg, fg: c.fg, accent: c.accent, paper: c.paper, ph: c.ph, btnFg: c.btnFg,
+    font: F[0], weight: F[1], fstyle: c.italic ? 'italic' : 'normal', fx: c.fx || 'nenhum', pageFx: c.pageFx || 'suave',
+    layout: c.layout || 'centro', anim: c.anim || 'envelope', radius: rad[c.radiusKey] || '999px',
+    kicker: c.cat || 'Seu evento', sample: 'Título do evento', date: 'Data do evento', ts: c.titleScale || 1, custom: true,
+    fontKey: c.fontKey, radiusKey: c.radiusKey, bodyKey: c.bodyKey || 'jakarta'
+  };
+}
+
 // categoria da galeria para cada tipo de evento
-export const CAT_OF = { casamento: 'Casamento', aniversario: 'Aniversário', infantil: 'Infantil', cha: 'Infantil', formatura: 'Formatura', corporativo: 'Corporativo', religioso: 'Religioso' };
+export const CAT_OF = { casamento: 'Casamento', aniversario: 'Aniversário', infantil: 'Infantil', cha: 'Infantil', formatura: 'Formatura', corporativo: 'Corporativo', confraternizacao: 'Confraternização', religioso: 'Religioso' };

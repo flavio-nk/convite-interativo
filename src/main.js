@@ -183,7 +183,7 @@ function App() {
   if (!me.logged) {
     // sem conta: dados do evento e escolha do visual (a conta é criada ao escolher o tema)
     if (ANON.has(route.name) && me.site && me.site.open && (route.name === 'Novo' || route.params.novo)) {
-      const Screen = getComponent(route.name);
+      const Screen = getComponent('Novo');
       return h(Screen, { key: route.key + ':' + visit, route, onLogin: refreshMe, onLogout: refreshMe });
     }
     const Login = getComponent('Login');
@@ -191,6 +191,8 @@ function App() {
   }
   // o painel de administração (Usuários) é só para administradores
   let name = ADMIN_ONLY.has(route.name) && !me.admin ? 'Main' : route.name;
+  // o antigo segundo passo da criação (Temas?novo) agora faz parte da criação
+  if (name === 'Temas' && route.params.novo) name = 'Novo';
   // cliente: Temas só para trocar o tema de um convite dele
   if (me.client && (NOT_CLIENT.has(name) || (name === 'Temas' && !route.params.invite && !route.params.novo))) name = 'Main';
   const Screen = getComponent(name);
