@@ -54,6 +54,8 @@ function validate(body) {
   const day = /^\d{4}-\d{2}-\d{2}$/.test(String(body.day || '')) ? body.day : '';
   const time = /^([01]\d|2[0-3]):[0-5]\d$/.test(String(body.time || '')) ? body.time : '';
   if (day && !eventDateOf(day, time)) throw httpError(400, 'Data inválida.');
+  // data no passado (dia de hoje vale), pelo horário de Brasília
+  if (day && day < new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10)) throw httpError(400, 'A data do evento já passou. Confira o dia.');
   const ids = Array.isArray(body.themes) ? body.themes.map(String).filter((id, i, a) => a.indexOf(id) === i) : [];
   const themes = ids.filter((id) => themeById(id)).slice(0, 3);
   if (!themes.length) throw httpError(400, 'Escolha pelo menos um visual.');

@@ -100,7 +100,8 @@ export function pages(it, opts) {
   const names = String(su.names || '').trim();
   const fotos = su.photos || {};
   const gallery = (fotos.gallery || []).filter((p) => p && p.url);
-  const when = opts.when || 'Data e horário do evento';
+  // pedido sem data: o convite diz "Data a definir" (sem texto de exemplo nem contagem vazia)
+  const when = opts.when || (full ? 'Data a definir' : 'Data e horário do evento');
   const deadline = opts.deadline || null;
 
   const capa = { id: 'capa', name: 'Capa', blocks: [
@@ -110,6 +111,7 @@ export function pages(it, opts) {
     b('c4', 'contagem', {}),
     b('c5', 'botao', { text: 'Ver detalhes' })
   ] };
+  if (full && !it.eventDate) capa.blocks = capa.blocks.filter((x) => x.type !== 'contagem');
 
   // orientações: traje e outras informações, uma por linha
   const orient = (su.dress ? ['Traje: ' + String(su.dress).trim()] : []).concat(lines(su.notes));

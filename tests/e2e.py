@@ -1581,6 +1581,177 @@ def t_pedido(pg, browser):
     pg.screenshot(path=os.environ['SHOTS'] + '/pedidos.png', full_page=True) if os.environ.get('SHOTS') else None
 
 
+def t_pedido_previa(pg, browser):
+    """Pedido com prévia ao vivo: cada campo aparece na prévia enquanto é preenchido, e a prévia é igual ao convite montado."""
+    import json as _j, datetime as _dt
+    J = "async ([m, u, b]) => { const r = await fetch(u, {method: m, headers: {'content-type': 'application/json'}, body: b}); let d = null; try { d = await r.json(); } catch (e) {} return [r.status, d]; }"
+    ctx = browser.new_context(viewport={'width': 1366, 'height': 900})
+    d = ctx.new_page(); d.set_default_timeout(8000)
+    d.on('pageerror', lambda e: errors.append('[pedido prévia] %s' % e))
+    A = '[data-testid="pv-lado"]'
+    at = lambda: d.inner_text(A)
+    prev = lambda: d.evaluate("() => window.__ciPrevia")
+    nav = lambda: d.evaluate("() => [...document.querySelectorAll('[data-testid=\"pv-lado\"] nav[aria-label=\"Páginas do convite\"] [data-nav-label]')].map(x => x.textContent.trim())")
+    def page(name):
+        d.click(A + ' nav[aria-label="Páginas do convite"] button:has-text("' + name + '")'); d.wait_for_timeout(450)
+    d.goto(BASE + 'pedido'); d.wait_for_timeout(1300)
+    ok('Prévia: ao lado do formulário no computador', count(d, A) == 1 and count(d, '[data-testid="pv-abrir"]') == 0 and 'visual de exemplo' in at())
+    d.click('[data-kind="casamento"]'); d.fill('#pd-names', 'Helena & Rafael'); d.wait_for_timeout(400)
+    ok('Prévia: nomes na capa enquanto digita', 'helena & rafael' in at().lower() and prev()['pages'][0]['blocks'][1]['text'] == 'Helena & Rafael')
+    ok('Prévia: frase padrão do tipo na capa', 'convidam para a celebração do seu casamento' in at())
+    ok('Prévia: sem data, sem contagem e "Data a definir"', 'dias' not in at() and [b for b in prev()['pages'][1]['blocks'] if b['type'] == 'texto'][0]['text'] == 'Data a definir')
+    d.fill('#pd-day', '2027-09-11'); d.fill('#pd-time', '16:00'); d.wait_for_timeout(400)
+    ok('Prévia: data entra na contagem da capa', 'dias' in at())
+    d.fill('#pd-place', 'Fazenda Santa Clara'); d.wait_for_timeout(500)
+    ok('Prévia: vai sozinha para "Detalhes" ao preencher o local', 'Fazenda Santa Clara' in at() and 'Sábado, 11 de setembro de 2027' in at() and 'Às 16h' in at(), at()[:300])
+    d.fill('#pd-addr', 'Estrada do Sol, 100, Itu - SP'); d.fill('#pd-placeurl', '@fazendasantaclara'); d.wait_for_timeout(500)
+    ok('Prévia: endereço e selo do Instagram no local', 'Estrada do Sol, 100, Itu - SP' in at() and 'Instagram' in at(), at()[:400])
+    d.click('#pd-rsvp'); d.wait_for_timeout(400)
+    ok('Prévia: sem confirmação de presença, some a página', not any('Confirmar' in x or 'Presença' in x for x in nav()), nav())
+    d.click('#pd-rsvp'); d.wait_for_timeout(400)
+    ok('Prévia: com confirmação, volta a página e mostra o formulário', any('Confirmar' in x or 'Presença' in x for x in nav()) and 'Confirme sua presença' in at(), [nav(), at()[:200]])
+    d.fill('#pd-day', '2020-01-10'); d.click('[data-testid="pd-continuar"]'); d.wait_for_timeout(300)
+    ok('Pedido: data no passado recusada', 'A data do evento já passou' in text(d))
+    d.fill('#pd-day', '2027-09-11'); d.click('[data-testid="pd-continuar"]'); d.wait_for_timeout(800)
+    # visuais
+    d.click('[data-theme="botanico"]'); d.wait_for_timeout(500)
+    ok('Prévia: mostra o visual escolhido', prev()['theme']['baseName'] == 'Jardim botânico' and 'Visual: Jardim botânico' in at())
+    d.click('[data-theme="savedate"]'); d.wait_for_timeout(600)
+    pv2 = prev()
+    ok('Prévia: segundo visual vira a versão 2 (Save the Date com nomes em versalete e data)', pv2['theme']['baseName'] == 'Save the Date' and count(d, A + ' [data-testid="pv-versao"]') == 2 and 'HELENA & RAFAEL' in at() and '11 . 09 . 2027' in at(), at()[:200])
+    d.click(A + ' [data-testid="pv-versao"]:has-text("1.")'); d.wait_for_timeout(500)
+    ok('Prévia: troca entre as versões', prev()['theme']['baseName'] == 'Jardim botânico')
+    d.set_input_files('#pd-paleta-foto', FIX + 'paisagem.jpg'); d.wait_for_timeout(1500)
+    pal = d.evaluate("JSON.parse(localStorage.getItem('ci:pedido')).palette")
+    ok('Prévia: cores da foto de referência aplicadas', pal and prev()['theme']['bg'] == pal['bg'] and prev()['theme']['accent'] == pal['accent'], [pal, prev()['theme'].get('bg')])
+    d.click('[data-testid="pd-continuar"]'); d.wait_for_timeout(600)
+    # fotos
+    d.set_input_files('#pd-foto-principal', FIX + 'foto.png'); d.wait_for_timeout(1800)
+    ok('Prévia: foto principal na capa', d.evaluate("() => [...document.querySelectorAll('[data-testid=\"pv-lado\"] img')].some(i => i.src.includes('/api/upload'))") and (prev()['pages'][0]['blocks'][0].get('fileUrl') or '').startswith('/api/upload'))
+    ok('Prévia: foto principal também na abertura', (prev()['opening'].get('photoUrl') or '').startswith('/api/upload'))
+    d.set_input_files('#pd-galeria', [FIX + 'foto.png', FIX + 'paisagem.jpg']); d.wait_for_timeout(2600)
+    ok('Prévia: galeria vira página com as fotos', any('Galeria' in x for x in nav()) and d.evaluate("() => document.querySelectorAll('[data-testid=\"pv-lado\"] img').length") >= 2, nav())
+    d.set_input_files('#pd-foto-local', FIX + 'paisagem.jpg'); d.wait_for_timeout(1800)
+    ok('Prévia: foto do local nos detalhes', any(b['type'] == 'mapa' and (b.get('photoUrl') or '').startswith('/api/upload') for b in prev()['pages'][1]['blocks']) and 'Fazenda Santa Clara' in at())
+    d.click('[data-testid="pd-continuar"]'); d.wait_for_timeout(600)
+    # textos
+    d.fill('#pd-frase', 'Vamos celebrar juntos!'); d.wait_for_timeout(400)
+    page('Capa')
+    ok('Prévia: frase da capa', 'Vamos celebrar juntos!' in at())
+    d.fill('#pd-traje', 'Esporte fino'); d.fill('#pd-orient', 'Estacionamento no local\nCrianças são bem-vindas'); d.fill('#pd-presentes', 'www.listadopresente.com.br/helena'); d.wait_for_timeout(500)
+    ok('Prévia: traje, orientações e botão da lista de presentes', 'Traje: Esporte fino' in at() and 'Crianças são bem-vindas' in at() and 'Lista de presentes' in at(), at()[:500])
+    btn = [b for b in prev()['pages'][1]['blocks'] if b['type'] == 'botao'][0]
+    ok('Prévia: lista de presentes com https:// completado', btn.get('dest') == 'https://www.listadopresente.com.br/helena', btn)
+    d.fill('#pd-prog', '16h Cerimônia\n18h Jantar\n20h Festa'); d.wait_for_timeout(600)
+    ok('Prévia: programação vira página e a prévia vai até ela', any('Programação' in x for x in nav()) and '18h' in at() and 'Jantar' in at(), [nav(), at()[:200]])
+    d.select_option('#pd-musica', 'valsa'); d.wait_for_timeout(400)
+    ok('Prévia: música escolhida no convite', prev()['music']['kind'] == 'biblioteca' and prev()['music']['preset'] == 'valsa')
+    d.click(A + ' [data-testid="pv-abertura"]'); d.wait_for_timeout(700)
+    ok('Prévia: "Ver a abertura" mostra a abertura', len(nav()) == 0 and count(d, A + ' [data-som]') >= 1, nav())
+    d.focus('#pd-traje'); d.wait_for_timeout(500)
+    ok('Prévia: voltar a um campo volta para as páginas', 'Traje: Esporte fino' in at() and len(nav()) > 0)
+    # guarda a prévia de cada versão para comparar com o que o servidor monta
+    previews = []
+    for i in (1, 2):
+        d.click(A + ' [data-testid="pv-versao"]:has-text("%d.")' % i); d.wait_for_timeout(300)
+        previews.append(prev())
+    d.click('[data-testid="pd-continuar"]'); d.wait_for_timeout(500)
+    d.fill('#pd-nome', 'Helena Prado'); d.fill('#pd-whats', '(11) 97777-6666'); d.fill('#pd-email', 'helena.prado@exemplo.com')
+    d.click('[data-testid="pd-enviar"]'); d.wait_for_timeout(2200)
+    ok('Pedido com prévia: enviado', count(d, '[data-testid="pd-enviado"]') == 1, text(d)[:200])
+    # o que o servidor montou é o que a prévia mostrou
+    go(pg, 'Main', 900)
+    orders = pg.evaluate("fetch('/api/pedidos').then(r => r.json())")
+    o = [x for x in orders if x['contact']['name'] == 'Helena Prado'][0]
+    keys = ['title', 'kicker', 'coverTitle', 'status', 'theme', 'themeBase', 'eventDate', 'setup', 'opening', 'music', 'pages']
+    for i, iid in enumerate(o['invites']):
+        inv = pg.evaluate("(id) => fetch('/api/invites?id=' + id).then(r => r.json())", iid)
+        diff = [k for k in keys if _j.dumps(inv.get(k), sort_keys=True) != _j.dumps(previews[i].get(k), sort_keys=True)]
+        ok('Prévia = convite montado (versão %d, %s)' % (i + 1, inv['theme'].get('baseName')), not diff, diff)
+    # o pedido guardou todos os campos
+    f = o
+    ok('Pedido: todos os campos gravados', f['kind'] == 'casamento' and f['names'] == 'Helena & Rafael' and f['day'] == '2027-09-11' and f['time'] == '16:00' and f['place'] == 'Fazenda Santa Clara'
+       and f['address'] == 'Estrada do Sol, 100, Itu - SP' and f['placeUrl'] == 'https://instagram.com/fazendasantaclara' and f['rsvp'] is True and f['themes'] == ['botanico', 'savedate'] and f['palette']
+       and f['photos']['main'] and f['photos']['venue'] and len(f['photos']['gallery']) == 2 and f['phrase'] == 'Vamos celebrar juntos!' and f['dress'] == 'Esporte fino'
+       and f['notes'] == 'Estacionamento no local\nCrianças são bem-vindas' and f['program'] == '16h Cerimônia\n18h Jantar\n20h Festa' and f['gifts'] == 'https://www.listadopresente.com.br/helena'
+       and f['music'] == 'valsa' and f['contact']['email'] == 'helena.prado@exemplo.com', {k: f.get(k) for k in ['kind', 'names', 'day', 'time', 'placeUrl', 'themes', 'gifts', 'music']})
+    # convite montado, visto como convidado (página por página)
+    go(pg, 'c/' + o['invites'][0], 2200)
+    if count(pg, '[data-som="nao"]'): pg.click('[data-som="nao"]'); pg.wait_for_timeout(3500)
+    elif count(pg, '[aria-label="Toque para abrir o convite"]'): pg.click('[aria-label="Toque para abrir o convite"]'); pg.wait_for_timeout(3000)
+    seen = {}
+    for name in ['Capa', 'Detalhes', 'Programação', 'Galeria', 'Confirmar']:
+        b = pg.locator('nav[aria-label="Páginas do convite"] button:has-text("' + name + '")')
+        if b.count():
+            b.first.click(); pg.wait_for_timeout(600); seen[name] = text(pg)
+    cap, det = seen.get('Capa', ''), seen.get('Detalhes', '')
+    ok('Convite montado: capa com nomes, frase e contagem', 'helena & rafael' in cap.lower() and 'Vamos celebrar juntos!' in cap and 'dias' in cap, cap[:300])
+    ok('Convite montado: detalhes com data, local, endereço, Instagram, traje, orientações e presentes', all(x in det for x in ['Sábado, 11 de setembro de 2027', 'Às 16h', 'Fazenda Santa Clara', 'Estrada do Sol, 100, Itu - SP', 'Instagram', 'Traje: Esporte fino', 'Estacionamento no local', 'Lista de presentes']), det[:600])
+    ok('Convite montado: programação, galeria e presença', '18h' in seen.get('Programação', '') and 'Galeria' in seen and 'Responda até' in seen.get('Confirmar', '') and '{prazo}' not in seen.get('Confirmar', ''), list(seen.keys()))
+    ctx.close()
+
+    # celular: botão "Ver o convite" abre a prévia em tela cheia
+    mc = browser.new_context(viewport={'width': 390, 'height': 844}); m = mc.new_page(); m.set_default_timeout(8000)
+    m.on('pageerror', lambda e: errors.append('[pedido prévia celular] %s' % e))
+    m.goto(BASE + 'pedido'); m.wait_for_timeout(1200)
+    ok('Prévia (celular): botão "Ver o convite", sem coluna ao lado', count(m, '[data-testid="pv-abrir"]') == 1 and count(m, A) == 0)
+    m.click('[data-kind="aniversario"]'); m.fill('#pd-names', 'Carla 40 anos'); m.wait_for_timeout(300)
+    ok('Prévia (celular): botão sai da frente enquanto digita', count(m, '[data-testid="pv-abrir"]') == 0)
+    m.click('h1'); m.wait_for_timeout(300)
+    m.click('[data-testid="pv-abrir"]'); m.wait_for_timeout(800)
+    ok('Prévia (celular): abre em tela cheia com os dados', count(m, '[data-testid="pv-folha"]') == 1 and 'carla 40 anos' in m.inner_text('[data-testid="pv-folha"]').lower() and 'Venha comemorar comigo!' in m.inner_text('[data-testid="pv-folha"]'))
+    w = m.evaluate("() => { const r = document.querySelector('[data-testid=\"pv-folha\"]').getBoundingClientRect(); return [r.width, document.documentElement.scrollWidth] }")
+    ok('Prévia (celular): cabe na tela, sem rolagem para o lado', w[1] <= 391, w)
+    m.keyboard.press('Escape'); m.wait_for_timeout(300)
+    ok('Prévia (celular): Esc fecha', count(m, '[data-testid="pv-folha"]') == 0)
+    m.click('[data-testid="pv-abrir"]'); m.wait_for_timeout(500); m.click('[data-testid="pv-fechar"]'); m.wait_for_timeout(300)
+    ok('Prévia (celular): X fecha e volta ao formulário', count(m, '[data-testid="pv-folha"]') == 0 and count(m, '#pd-names') == 1)
+    mc.close()
+
+    # casos de borda pelo servidor
+    base = {'kind': 'casamento', 'names': 'A & B', 'themes': ['jardim'], 'contact': {'name': 'Z', 'phone': '11999998888'}}
+    st, _ = pg.evaluate(J, ['POST', '/api/pedidos?action=send', _j.dumps(dict(base, day='2020-05-01'))])
+    ok('Pedido (servidor): data no passado recusada', st == 400, st)
+    near = (_dt.date.today() + _dt.timedelta(days=10)).isoformat()
+    st, r = pg.evaluate(J, ['POST', '/api/pedidos?action=send', _j.dumps(dict(base, names='Perto & Logo', day=near, time='20:00'))])
+    st2, r2 = pg.evaluate(J, ['POST', '/api/pedidos?action=send', _j.dumps(dict(base, names='Sem & Data'))])
+    orders = pg.evaluate("fetch('/api/pedidos').then(r => r.json())")
+    get = lambda nm: pg.evaluate("(id) => fetch('/api/invites?id=' + id).then(r => r.json())", [x for x in orders if x['names'] == nm][0]['invites'][0])
+    pn, sd = get('Perto & Logo'), get('Sem & Data')
+    rsvp = [b for p in pn['pages'] for b in p['blocks'] if b['type'] == 'rsvp'][0]
+    ok('Montagem: evento em menos de 30 dias fica sem prazo', st == 201 and not rsvp.get('deadline'), rsvp)
+    go(pg, 'c/' + pn['id'], 2000)
+    if count(pg, '[data-som="nao"]'): pg.click('[data-som="nao"]'); pg.wait_for_timeout(3500)
+    elif count(pg, '[aria-label="Toque para abrir o convite"]'): pg.click('[aria-label="Toque para abrir o convite"]'); pg.wait_for_timeout(3000)
+    b = pg.locator('nav[aria-label="Páginas do convite"] button:has-text("Confirmar")')
+    if b.count(): b.first.click(); pg.wait_for_timeout(500)
+    ok('Convite: sem prazo, o convidado não vê "{prazo}"', '{prazo}' not in text(pg) and 'Responda assim que puder.' in text(pg), text(pg)[:300])
+    ok('Montagem: sem data, "Data a definir" e sem contagem', st2 == 201 and not any(b['type'] == 'contagem' for p in sd['pages'] for b in p['blocks']) and any(b.get('text') == 'Data a definir' for p in sd['pages'] for b in p['blocks']) and not sd['eventDate'])
+    st, _ = pg.evaluate(J, ['POST', '/api/pedidos?action=send', _j.dumps(dict(base, names='Sem & Presença', rsvp=False))])
+    orders = pg.evaluate("fetch('/api/pedidos').then(r => r.json())")
+    sp = get('Sem & Presença')
+    ok('Montagem: sem confirmação de presença, sem a página', st == 201 and [p['name'] for p in sp['pages']] == ['Capa', 'Detalhes'], [p['name'] for p in sp['pages']])
+    # todos os tipos de evento
+    KINDS = {'casamento': ('Casamento', 'convidam para a celebração do seu casamento', 'Casamento '), 'aniversario': ('Aniversário', 'Venha comemorar comigo!', 'Aniversário de '),
+             'infantil': ('Festa infantil', 'Venha brincar e comemorar com a gente!', 'Festa de '), 'cha': ('Chá de bebê', 'Venha celebrar a chegada do nosso bebê!', 'Chá de bebê de '),
+             'formatura': ('Formatura', 'Celebre essa conquista com a gente!', 'Formatura '), 'corporativo': ('Evento', 'Contamos com a sua presença.', ''),
+             'religioso': ('Celebração', 'Participe deste momento especial conosco.', ''), 'outro': ('Convite', 'Você está convidado!', '')}
+    # (pela prévia, que usa a mesma montagem do servidor: os envios ao servidor têm limite por hora)
+    kc = browser.new_context(viewport={'width': 1366, 'height': 900}); kp = kc.new_page(); kp.set_default_timeout(8000)
+    kp.goto(BASE + 'pedido'); kp.wait_for_timeout(1200)
+    bad = []
+    for k, (kick, phrase, tpre) in KINDS.items():
+        nm = 'Tipo ' + k
+        kp.click('[data-kind="' + k + '"]'); kp.fill('#pd-names', nm); kp.wait_for_timeout(250)
+        inv = kp.evaluate("() => window.__ciPrevia")
+        capa = inv['pages'][0]['blocks']
+        texto = [x for x in capa if x['type'] == 'texto']
+        if inv['title'] != tpre + nm or not texto or texto[0]['text'] != phrase or (inv['kicker'] != kick and not inv['theme'].get('openKicker')):
+            bad.append([k, inv['title'], texto[0]['text'] if texto else None, inv['kicker']])
+    kc.close()
+    ok('Montagem: os 8 tipos de evento com título, frase e chamada próprios', not bad, bad)
+
+
 def t_sound_pill(pg, browser):
     """Convite com música e sem animação de abertura: pílula discreta "Ouvir a música?" na capa."""
     import json as _j
@@ -2157,7 +2328,7 @@ def main():
       for name, fn, arg in [('login', t_login, pg), ('criar', t_create, pg), ('editar', t_edit_persist, pg), ('prévia', t_preview, pg),
                             ('rascunho', t_unpublished_guest, b), ('publicar', t_publish, pg), ('convidado', t_guest, b),
                             ('respostas', t_rsvps, pg), ('painel', t_dashboard, pg), ('desfazer', t_undo, pg),
-                            ('trocar tema', t_change_theme, pg), ('tema próprio', t_custom_theme, pg), ('abertura', lambda: t_opening(pg, b), None), ('fotos', lambda: t_photos(pg, b), None), ('arrastar', lambda: t_dnd(pg, b), None), ('carregamento', lambda: t_loading(pg, b), None), ('faixas', t_tap_margin, b), ('animação', t_open_anim, b), ('personalizado', lambda: t_personal(pg, b), None), ('robustez', lambda: t_robust(pg, b), None), ('usuários', lambda: t_users(pg, b), None), ('cliente', lambda: t_client(pg, b), None), ('pedido', lambda: t_pedido(pg, b), None), ('som sem abertura', lambda: t_sound_pill(pg, b), None), ('menu de páginas', lambda: t_nav(pg, b), None), ('segurança', lambda: t_security(pg, b), None), ('mídia', lambda: t_media_limits(pg, b), None), ('save the date', lambda: t_savedate(pg), None), ('backup', lambda: t_backup(pg, b), None), ('nova experiência', lambda: t_ux(pg, b), None), ('design', lambda: t_design(pg, b), None), ('autosserviço', lambda: t_autosservico(pg, b), None), ('autosserviço tela', t_autosservico_ui, b), ('login extra', t_login_extras, b), ('sair', t_logout, pg), ('celular', t_mobile, pg)]:
+                            ('trocar tema', t_change_theme, pg), ('tema próprio', t_custom_theme, pg), ('abertura', lambda: t_opening(pg, b), None), ('fotos', lambda: t_photos(pg, b), None), ('arrastar', lambda: t_dnd(pg, b), None), ('carregamento', lambda: t_loading(pg, b), None), ('faixas', t_tap_margin, b), ('animação', t_open_anim, b), ('personalizado', lambda: t_personal(pg, b), None), ('robustez', lambda: t_robust(pg, b), None), ('usuários', lambda: t_users(pg, b), None), ('cliente', lambda: t_client(pg, b), None), ('pedido', lambda: t_pedido(pg, b), None), ('pedido prévia', lambda: t_pedido_previa(pg, b), None), ('som sem abertura', lambda: t_sound_pill(pg, b), None), ('menu de páginas', lambda: t_nav(pg, b), None), ('segurança', lambda: t_security(pg, b), None), ('mídia', lambda: t_media_limits(pg, b), None), ('save the date', lambda: t_savedate(pg), None), ('backup', lambda: t_backup(pg, b), None), ('nova experiência', lambda: t_ux(pg, b), None), ('design', lambda: t_design(pg, b), None), ('autosserviço', lambda: t_autosservico(pg, b), None), ('autosserviço tela', t_autosservico_ui, b), ('login extra', t_login_extras, b), ('sair', t_logout, pg), ('celular', t_mobile, pg)]:
           safe(name, fn, arg)
       b.close()
 

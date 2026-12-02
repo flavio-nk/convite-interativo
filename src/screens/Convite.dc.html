@@ -498,7 +498,7 @@ body{margin:0}
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"route":{"editor":null},"invite":{"editor":null},"preview":{"editor":null},"edit":{"editor":null},"editPage":{"editor":null},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"route":{"editor":null},"invite":{"editor":null},"preview":{"editor":null},"edit":{"editor":null},"editPage":{"editor":null},"startPages":{"editor":null},"goPage":{"editor":null},"goKey":{"editor":null},"replay":{"editor":null},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -515,6 +515,8 @@ class Component extends DCLogic {
   }
 
   firstPhase(inv) {
+    // prévia ao vivo (formulário de pedido): começa direto nas páginas; a abertura fica para "Ver a abertura"
+    if (this.props && this.props.startPages) return 'pages';
     return inv.theme && inv.theme.anim === 'nenhuma' ? 'pages' : 'closed';
   }
 
@@ -659,7 +661,25 @@ class Component extends DCLogic {
     }
     if (this.props.invite && prev.invite !== this.props.invite) {
       const keepPhase = this.state.phase;
-      this.setState({ inv: this.props.invite, phase: keepPhase === 'loading' ? this.firstPhase(this.props.invite) : keepPhase });
+      // a página aberta pode ter saído (ex.: sem programação): volta para a primeira
+      const ids = (this.props.invite.pages || []).map((p) => p.id);
+      this.setState({ inv: this.props.invite, phase: keepPhase === 'loading' ? this.firstPhase(this.props.invite) : keepPhase, page: ids.indexOf(this.state.page) === -1 ? null : this.state.page });
+    }
+    // quem mostra a prévia pede uma página (ex.: o campo que a pessoa está preenchendo)
+    if (this.props.goKey !== prev.goKey && this.props.goPage) {
+      // o convite novo (props) vale: a página pedida pode ter acabado de aparecer
+      const inv = this.props.invite || this.state.inv;
+      const pages = (inv && inv.pages) || [];
+      const ids = pages.map((p) => p.id);
+      const to = ids.indexOf(this.props.goPage) !== -1 ? this.props.goPage : null;
+      if (to && (to !== this.state.page || this.state.phase !== 'pages')) {
+        const a = ids.indexOf(this.state.page || ids[0]), b = ids.indexOf(to);
+        this.setState({ page: to, phase: 'pages', dir: b < a ? 'p' : 'n', hintGone: true });
+      }
+    }
+    // "Ver a abertura" de novo
+    if (this.props.replay !== prev.replay && this.props.replay) {
+      this.setState({ phase: 'closed', page: null });
     }
   }
 
@@ -820,6 +840,8 @@ class Component extends DCLogic {
     if (/\{prazo\}|\[data limite\]/i.test(t)) {
       const dl = this.deadlineOf();
       if (dl) t = t.replace(/\{prazo\}|\[data limite\]/gi, api.fmt.day(dl));
+      // sem prazo definido (ex.: evento muito próximo): o convidado não vê "{prazo}" no texto
+      else if (!this.props.edit) t = t.replace(/Responda até (\{prazo\}|\[data limite\])\.?/gi, 'Responda assim que puder.').replace(/\s*(\{prazo\}|\[data limite\])/gi, '');
     }
     if (this.props.edit || t.indexOf('{') === -1) return t;
     const g = this.guestCtx();
