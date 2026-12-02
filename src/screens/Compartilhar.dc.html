@@ -45,6 +45,23 @@
     </sc-if>
   </div>
 
+  <sc-if value="{{pvHas}}" hint-placeholder-val="{{ true }}">
+    <div data-testid="share-preview">
+      <span style="display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px">Como o link aparece no WhatsApp</span>
+      <div style="max-width: 340px; padding: 4px; border-radius: 10px; background: #FFFFFF; border: 1px solid #E3E1EA; box-shadow: 0 1px 2px rgba(23, 21, 31, 0.06)">
+        <img src="{{pv.image}}" alt="Imagem que aparece junto com o link" width="1200" height="630" style="display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; border-radius: 7px 7px 0 0; background: #EFEDF3">
+        <div style="padding: 8px 10px 9px; border-radius: 0 0 7px 7px; background: #F5F6F6; display: flex; flex-direction: column; gap: 2px">
+          <strong data-testid="share-preview-title" style="font-size: 14px; color: #111B21">{{pv.title}}</strong>
+          <span style="font-size: 13px; color: #54656F; line-height: 1.35">{{pv.description}}</span>
+          <span style="font-size: 12px; color: #667781">{{pv.host}}</span>
+        </div>
+      </div>
+      <sc-if value="{{pvGeneric}}" hint-placeholder-val="{{ false }}">
+        <span data-testid="share-preview-note" style="display: block; margin-top: 6px; font-size: 13px; color: #6B3E00">{{pvGenericText}}</span>
+      </sc-if>
+    </div>
+  </sc-if>
+
   <div>
     <label for="shr-msg" style="display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px">Mensagem para enviar</label>
     <textarea id="shr-msg" class="shr-in" rows="4" value="{{message}}" onInput="{{onMessage}}" style="width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 1px solid #D6D3E0; font: inherit; font-size: 14px; line-height: 1.5; resize: vertical"></textarea>
@@ -128,6 +145,21 @@ class Component extends DCLogic {
 
   componentWillUnmount() { clearTimeout(this.noteT); }
 
+  // prévia do link (a mesma que o WhatsApp monta a partir das etiquetas da página do convite)
+  componentDidMount() { this.loadPreview(); }
+  componentDidUpdate(prev) {
+    const a = prev.invite || {}, b = this.inv();
+    if (a.id !== b.id || a.status !== b.status || a.updatedAt !== b.updatedAt) this.loadPreview();
+  }
+  loadPreview() {
+    const id = this.inv().id;
+    if (!id) return;
+    fetch('/api/og?meta=' + encodeURIComponent(id), { credentials: 'same-origin' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d && d.image) this.setState({ pv: d }); })
+      .catch(() => {});
+  }
+
   renderVals() {
     const st = this.state;
     const inv = this.inv();
@@ -183,7 +215,12 @@ class Component extends DCLogic {
         if (canShare) navigator.share({ title: inv.title || 'Convite', text: message }).catch(() => {});
         else this.copy(message, 'Mensagem copiada: cole no app que preferir.');
       },
-      hasNote: !!st.note, note: st.note
+      hasNote: !!st.note, note: st.note,
+      pvHas: !!st.pv, pv: st.pv || { image: '', title: '', description: '', host: '' },
+      pvGeneric: !!(st.pv && !st.pv.public),
+      pvGenericText: inv.status && inv.status !== 'publicado'
+        ? 'Enquanto o convite não está no ar, o link mostra só esta prévia genérica. Depois de publicar, aparecem a foto, os nomes e a data.'
+        : 'Enquanto o convite não está liberado, o link mostra só esta prévia genérica.'
     };
   }
 }

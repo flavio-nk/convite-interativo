@@ -46,7 +46,7 @@
   "rewrites": [
     {
       "source": "/c/:path*",
-      "destination": "/index.html"
+      "destination": "/api/og?p=:path*"
     },
     {
       "source": "/pedido",
@@ -56,5 +56,11 @@
       "source": "/criar",
       "destination": "/index.html"
     }
-  ]
+  ],
+  "functions": {
+    "api/og.js": {
+      "includeFiles": "api/_lib/og-fonts/**",
+      "maxDuration": 15
+    }
+  }
 }

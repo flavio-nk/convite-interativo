@@ -15,6 +15,11 @@ const SEC = (JSON.parse(fs.readFileSync('vercel.json', 'utf8')).headers || [])[0
 http.createServer(async (req, res) => {
   if (SEC) for (const h of SEC.headers) if (h.key !== 'Strict-Transport-Security') res.setHeader(h.key, h.value);
   const u = new URL(req.url, 'http://localhost');
+  // link do convidado: a página sai com a prévia do link (Open Graph), como no Vercel (vercel.json)
+  if (/^\/c\//.test(u.pathname)) {
+    req.url = '/api/og?p=' + encodeURIComponent(decodeURIComponent(u.pathname.slice(3)));
+    u.pathname = '/api/og';
+  }
   const m = u.pathname.match(/^\/api\/([a-z-]+)$/);
   if (m) {
     const file = path.resolve('api', m[1] + '.js');

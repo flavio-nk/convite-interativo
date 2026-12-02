@@ -1621,6 +1621,50 @@ def t_pedido(pg, browser):
     pg.screenshot(path=os.environ['SHOTS'] + '/pedidos.png', full_page=True) if os.environ.get('SHOTS') else None
 
 
+def t_og(pg, browser):
+    """Prévia do link (WhatsApp e outros): página com etiquetas Open Graph e imagem 1200 × 630 gerada no servidor."""
+    import base64 as _b64
+    J = "async ([u]) => { const r = await fetch(u, {cache: 'no-store'}); return [r.status, r.headers.get('content-type') || '', await r.text()]; }"
+    b64 = _b64.b64encode(open(FIX + 'paisagem.jpg', 'rb').read()).decode()
+    url = pg.evaluate("async (b) => { const bin = Uint8Array.from(atob(b), c => c.charCodeAt(0)); const r = await fetch('/api/upload?name=capa.jpg', {method: 'POST', headers: {'Content-Type': 'image/jpeg'}, body: bin}); return (await r.json()).url; }", b64)
+    pages = [{'id': 'capa', 'name': 'Capa', 'blocks': [{'id': 'c1', 'type': 'foto', 'fileUrl': url, 'label': 'Foto'}, {'id': 'c2', 'type': 'titulo', 'text': 'Bia & Léo'}]},
+             {'id': 'detalhes', 'name': 'Detalhes', 'blocks': [{'id': 'd1', 'type': 'mapa', 'text': 'Sítio das Flores', 'address': 'Estrada 2'}]}]
+    inv = api_invite(pg, {'fontKey': 'greatvibes'}, pages, title='Bia & Léo')
+    pg.evaluate("(id) => fetch('/api/invites?id=' + id + '&action=slug', {method: 'PUT', headers: {'content-type': 'application/json'}, body: JSON.stringify({slug: 'bia-e-leo-og'})})", inv['id'])
+    st, ct, html = pg.evaluate(J, ['/c/bia-e-leo-og'])
+    ok('Prévia do link: página do convite sai com as etiquetas (título, descrição e imagem)', st == 200 and 'text/html' in ct and 'property="og:title" content="Design nenhuma centro"' in html
+       and 'og:description" content="Sábado, 17 de abril de 2027 · Sítio das Flores. Toque para abrir o convite."' in html and 'property="og:image" content="' in html and 'summary_large_image' in html, html[:900])
+    ok('Prévia do link: a página continua sendo o site (o convite abre normalmente)', '<div id="app"' in html and '/assets/' in html)
+    st2, _, html2 = pg.evaluate(J, ['/c/bia-e-leo-og/abc123'])
+    ok('Prévia do link: link individual também tem a prévia', st2 == 200 and 'og:image' in html2)
+    meta = pg.evaluate("(id) => fetch('/api/og?meta=' + id).then(r => r.json())", inv['id'])
+    img = pg.evaluate("async (u) => { const r = await fetch(u); const b = await r.blob(); const bmp = await createImageBitmap(b); return [r.status, r.headers.get('content-type'), b.size, bmp.width, bmp.height, r.headers.get('cache-control')]; }", meta['image'])
+    ok('Prévia do link: imagem JPEG 1200 × 630, leve (menos de 300 KB) e guardada por versão', img[0] == 200 and img[1] == 'image/jpeg' and img[2] < 300000 and img[3] == 1200 and img[4] == 630 and 'immutable' in (img[5] or ''), img)
+    ok('Prévia do link: a mesma imagem nas etiquetas da página', meta['image'].replace('&', '&amp;').split('/api/og')[1] in html)
+    typ = pg.evaluate("(u) => fetch(u, {redirect: 'manual'}).then(r => r.type)", '/api/og?img=' + inv['id'] + '&v=inventada')
+    ok('Prévia do link: versão errada da imagem é redirecionada para a atual', typ == 'opaqueredirect', typ)
+    # mudar a capa muda a versão da imagem
+    full = pg.evaluate("(id) => fetch('/api/invites?id=' + id).then(r => r.json())", inv['id'])
+    full['setup'] = {'names': 'Bia <b>"&"</b> Léo'}; full['title'] = 'Casamento <script>x</script>'
+    pg.evaluate("(b) => fetch('/api/invites?id=' + b.id, {method: 'PUT', headers: {'content-type': 'application/json'}, body: JSON.stringify(b)})", full)
+    meta2 = pg.evaluate("(id) => fetch('/api/og?meta=' + id).then(r => r.json())", inv['id'])
+    ok('Prévia do link: mudar os nomes gera uma imagem nova', meta2['image'] != meta['image'])
+    _, _, html3 = pg.evaluate(J, ['/c/bia-e-leo-og'])
+    ok('Prévia do link: textos do convite escapados na página', 'Casamento &lt;script&gt;x&lt;/script&gt;' in html3 and '<script>x</script>' not in html3)
+    # rascunho: prévia genérica, sem dados do convite
+    rid = pg.evaluate("(b) => fetch('/api/invites', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(b)}).then(r => r.json()).then(d => d.id)", {'title': 'Segredo da Festa', 'coverTitle': 'Segredo', 'pages': pages, 'theme': {'bg': '#000000'}})
+    _, _, html4 = pg.evaluate(J, ['/c/' + rid])
+    m4 = pg.evaluate("(id) => fetch('/api/og?meta=' + id).then(r => r.json())", rid)
+    ok('Prévia do link: rascunho mostra só a prévia genérica', 'og:title" content="Convite Interativo"' in html4 and 'Segredo' not in html4 and m4['public'] is False, m4)
+    gi = pg.evaluate("(u) => fetch(u).then(r => [r.status, r.headers.get('content-type')])", m4['image'])
+    ok('Prévia do link: imagem genérica para o rascunho', gi == [200, 'image/jpeg'], gi)
+    _, _, html5 = pg.evaluate(J, ['/c/nao-existe-xyz'])
+    ok('Prévia do link: link inexistente abre o site com a prévia genérica', 'og:title" content="Convite Interativo"' in html5 and '<div id="app"' in html5)
+    # aba Compartilhar mostra a prévia
+    go(pg, 'Respostas/' + inv['id'] + '?aba=compartilhar', 1800)
+    ok('Compartilhar: mostra como o link aparece no WhatsApp', count(pg, '[data-testid="share-preview"] img') == 1 and 'Casamento <script>x</script>' == pg.inner_text('[data-testid="share-preview-title"]') and count(pg, '[data-testid="share-preview-note"]') == 0, text(pg)[:300])
+
+
 def t_confra(pg, browser):
     """Confraternização (tipo e temas novos), criação pela plataforma com personalizações e capa com foto em todos os layouts."""
     import json as _j
@@ -2450,7 +2494,7 @@ def main():
       for name, fn, arg in [('login', t_login, pg), ('criar', t_create, pg), ('editar', t_edit_persist, pg), ('prévia', t_preview, pg),
                             ('rascunho', t_unpublished_guest, b), ('publicar', t_publish, pg), ('convidado', t_guest, b),
                             ('respostas', t_rsvps, pg), ('painel', t_dashboard, pg), ('desfazer', t_undo, pg),
-                            ('trocar tema', t_change_theme, pg), ('tema próprio', t_custom_theme, pg), ('abertura', lambda: t_opening(pg, b), None), ('fotos', lambda: t_photos(pg, b), None), ('arrastar', lambda: t_dnd(pg, b), None), ('carregamento', lambda: t_loading(pg, b), None), ('faixas', t_tap_margin, b), ('animação', t_open_anim, b), ('personalizado', lambda: t_personal(pg, b), None), ('robustez', lambda: t_robust(pg, b), None), ('usuários', lambda: t_users(pg, b), None), ('cliente', lambda: t_client(pg, b), None), ('pedido', lambda: t_pedido(pg, b), None), ('pedido prévia', lambda: t_pedido_previa(pg, b), None), ('confraternização', lambda: t_confra(pg, b), None), ('som sem abertura', lambda: t_sound_pill(pg, b), None), ('menu de páginas', lambda: t_nav(pg, b), None), ('segurança', lambda: t_security(pg, b), None), ('mídia', lambda: t_media_limits(pg, b), None), ('save the date', lambda: t_savedate(pg), None), ('backup', lambda: t_backup(pg, b), None), ('nova experiência', lambda: t_ux(pg, b), None), ('design', lambda: t_design(pg, b), None), ('autosserviço', lambda: t_autosservico(pg, b), None), ('autosserviço tela', t_autosservico_ui, b), ('login extra', t_login_extras, b), ('sair', t_logout, pg), ('celular', t_mobile, pg)]:
+                            ('trocar tema', t_change_theme, pg), ('tema próprio', t_custom_theme, pg), ('abertura', lambda: t_opening(pg, b), None), ('fotos', lambda: t_photos(pg, b), None), ('arrastar', lambda: t_dnd(pg, b), None), ('carregamento', lambda: t_loading(pg, b), None), ('faixas', t_tap_margin, b), ('animação', t_open_anim, b), ('personalizado', lambda: t_personal(pg, b), None), ('robustez', lambda: t_robust(pg, b), None), ('usuários', lambda: t_users(pg, b), None), ('cliente', lambda: t_client(pg, b), None), ('pedido', lambda: t_pedido(pg, b), None), ('pedido prévia', lambda: t_pedido_previa(pg, b), None), ('confraternização', lambda: t_confra(pg, b), None), ('som sem abertura', lambda: t_sound_pill(pg, b), None), ('menu de páginas', lambda: t_nav(pg, b), None), ('segurança', lambda: t_security(pg, b), None), ('mídia', lambda: t_media_limits(pg, b), None), ('save the date', lambda: t_savedate(pg), None), ('backup', lambda: t_backup(pg, b), None), ('nova experiência', lambda: t_ux(pg, b), None), ('design', lambda: t_design(pg, b), None), ('prévia do link', lambda: t_og(pg, b), None), ('autosserviço', lambda: t_autosservico(pg, b), None), ('autosserviço tela', t_autosservico_ui, b), ('login extra', t_login_extras, b), ('sair', t_logout, pg), ('celular', t_mobile, pg)]:
           safe(name, fn, arg)
       b.close()
 

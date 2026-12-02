@@ -14,7 +14,9 @@
     "@vercel/blob": "^2.8.2",
     "preact": "^10.24.3",
     "qrcode-generator": "^1.4.4",
-    "redis": "^6.3.0"
+    "redis": "^6.3.0",
+    "satori": "^0.12.2",
+    "sharp": "^0.33.5"
   },
   "devDependencies": {
     "vite": "^5.4.10"
